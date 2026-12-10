@@ -67,9 +67,9 @@ On every card:
 | --- | --- |
 | ![Map](docs/map-1440.png) | ![Country detail](docs/detail-1440.png) |
 
-| Compare (phone) | Trend in Indonesian (phone) |
-| --- | --- |
-| ![Compare on phone](docs/compare-390.png) | ![Trend on phone](docs/trend-390-id.png) |
+| Compare (phone) | Trend in Indonesian (phone) | Welcome (phone) |
+| --- | --- | --- |
+| ![Compare on phone](docs/compare-390.png) | ![Trend on phone](docs/trend-390-id.png) | ![Welcome on phone](docs/welcome-390.png) |
 
 ## Tech stack
 
