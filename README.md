@@ -41,7 +41,7 @@ The result: each answer is the right screen for the question, and you can tap th
 On every card:
 
 - **Filter chips**: years (original, 5, 10, 20 years) and access (all or open access only). The chip state is shown, and Reset appears after a change.
-- **CSV download**: exactly the numbers on the card, with header rows for the query, the OpenAlex query URL(s), the retrieval date and the honest notes. File names look like `peta-riset-renewable-energy-map-2026-12-10.csv`.
+- **CSV download**: exactly the numbers on the card, with header rows for the query, the OpenAlex query URL(s), the retrieval date and the honest notes. File names look like `where-science-happens-renewable-energy-map-2026-12-10.csv`.
 - **Source line** with a link to the exact OpenAlex query, and notes explaining how to read the numbers.
 - **EN / ID toggle**, remembered in a cookie so the page renders in your language from the first paint. The model can also set a card's language to match the question.
 

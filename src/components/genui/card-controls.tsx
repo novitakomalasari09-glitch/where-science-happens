@@ -154,9 +154,9 @@ function today(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** peta-riset-<topic>-<view>-<YYYY-MM-DD>.csv */
+/** where-science-happens-<topic>-<view>-<YYYY-MM-DD>.csv */
 export function csvFilename(topic: string, view: string): string {
-  return `peta-riset-${slug(topic)}-${view}-${today()}.csv`;
+  return `where-science-happens-${slug(topic)}-${view}-${today()}.csv`;
 }
 
 /** Rounds a 0–1 share to a percentage with one decimal, as a number (21.0 -> 21). */
