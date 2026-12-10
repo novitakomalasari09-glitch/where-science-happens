@@ -1,10 +1,11 @@
 "use client";
 
-import { OpenUIWordmark } from "@/components/openui-wordmark";
+import { AppWordmark } from "@/components/app-wordmark";
 import { usePersistedModel } from "@/hooks/use-persisted-model";
 import { MODEL_OPTIONS } from "@/lib/models";
-import { OPENUI_LOGO, STARTERS } from "@/lib/starters";
-import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
+import { library } from "@/lib/library";
+import { APP_LOGO, STARTERS } from "@/lib/starters";
+import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import {
   AgentInterface,
   type ChatStorage,
@@ -14,7 +15,6 @@ import {
   useThemeModePreference,
   vercelAIAdapter,
   vercelAIMessageFormat,
-  WelcomeMascot,
 } from "@openuidev/react-ui";
 
 const FOOTER_TEXT = "Made by Novita Komalasari & team";
@@ -60,13 +60,14 @@ function Chat({ storage, direct = false }: { storage?: ChatStorage; direct?: boo
         storage={storage}
         llm={llm}
         componentLibrary={library}
-        logoUrl={OPENUI_LOGO}
+        logoUrl={APP_LOGO}
         theme={{ mode }}
         starters={STARTERS}
       >
-        <AgentInterface.SidebarHeader agentName={<OpenUIWordmark mode={mode} />} />
+        <AgentInterface.SidebarHeader agentName={<AppWordmark />} />
         <AgentInterface.SidebarFooter>
           <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
+          <span className="prd-credit">{FOOTER_TEXT}</span>
         </AgentInterface.SidebarFooter>
         <AgentInterface.MobileHeader
           agentName=""
@@ -77,9 +78,9 @@ function Chat({ storage, direct = false }: { storage?: ChatStorage; direct?: boo
           start={modelSwitcher}
         />
         <AgentInterface.Welcome
-          image={<WelcomeMascot />}
+          image={{ url: APP_LOGO }}
           title="Peta Riset Dunia"
-          description={`Peta riset dunia dari data OpenAlex. ${FOOTER_TEXT}`}
+          description={`Tanyakan di negara mana sebuah topik paling banyak diteliti. Jawabannya berupa peta interaktif dari data OpenAlex. ${FOOTER_TEXT}`}
           starterVariant="card"
           glowAnimation
         />

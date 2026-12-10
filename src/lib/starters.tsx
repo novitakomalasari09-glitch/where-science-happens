@@ -1,12 +1,12 @@
-// One mark for both themes: the mascot reads on light and dark surfaces.
-export const OPENUI_LOGO = "/openui-logo.svg";
+// Faceless globe mark; reads on light and dark surfaces.
+export const APP_LOGO = "/globe.svg";
 
 // No icon: starters show the default lightbulb.
-export const STARTERS = [
-  { displayText: "How does a terrarium work?", prompt: "How does a terrarium work?" },
-  { displayText: "Explain compound interest to me.", prompt: "Explain compound interest to me." },
-  {
-    displayText: "Walk me through the Northern Lights.",
-    prompt: "Walk me through the Northern Lights.",
-  },
+const PROMPTS = [
+  "Negara mana yang paling banyak meneliti energi terbarukan?",
+  "Di mana riset kecerdasan buatan paling banyak dilakukan?",
+  "Negara mana yang memimpin riset malaria 2020-2025?",
+  "Peta riset perubahan iklim (akses terbuka saja)",
 ];
+
+export const STARTERS = PROMPTS.map((p) => ({ displayText: p, prompt: p }));
