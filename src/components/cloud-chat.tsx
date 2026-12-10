@@ -1,9 +1,13 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import { AppWordmark } from "@/components/app-wordmark";
+import { LanguageToggle } from "@/components/language-toggle";
 import { ToolTimeline } from "@/components/tool-timeline";
-import { CREDIT_TEXT, WelcomeHero } from "@/components/welcome-hero";
+import { WelcomeHero } from "@/components/welcome-hero";
 import { intelligentLightTheme, openuiLightTheme } from "@/lib/design/tokens";
+import { getUiLanguage, LanguageProvider, useI18n } from "@/lib/i18n/context";
 import { library } from "@/lib/library";
 import { DEFAULT_MODEL } from "@/lib/models";
 import { APP_LOGO } from "@/lib/starters";
@@ -18,8 +22,6 @@ import {
   vercelAIMessageFormat,
 } from "@openuidev/react-ui";
 
-const COMPOSER_PLACEHOLDER = "Tanya tentang riset dunia…";
-
 // Light only: the design is built for paper; there is no theme toggle.
 const THEME = { mode: "light", lightTheme: openuiLightTheme } as const;
 
@@ -29,11 +31,18 @@ const COMPONENTS: AgentInterfaceComponents = { ToolCallTimeline: ToolTimeline };
 // The model switcher is hidden; every request uses the default free Gateway model. The route
 // still validates `model` (resolveRequestedModel), so sending it explicitly keeps that path.
 // The route returns the AI SDK's native UIMessage stream, decoded with the SDK's own adapter.
+// fetchLLM spreads `body` into every request, so the getter sends the UI language current at send
+// time (a hint for the system prompt) without rebuilding the adapter when the language changes.
 const llm = fetchLLM({
   url: "/api/chat",
   streamAdapter: vercelAIAdapter(),
   messageFormat: vercelAIMessageFormat,
-  body: { model: DEFAULT_MODEL },
+  body: {
+    model: DEFAULT_MODEL,
+    get uiLanguage() {
+      return getUiLanguage();
+    },
+  },
 });
 
 /**
@@ -41,7 +50,7 @@ const llm = fetchLLM({
  * The two are separate components because the storage hook can only be called in one of them.
  */
 export default function CloudChat({ direct = false }: { direct?: boolean }) {
-  return direct ? <Chat /> : <GatewayChat />;
+  return <LanguageProvider>{direct ? <Chat /> : <GatewayChat />}</LanguageProvider>;
 }
 
 function GatewayChat() {
@@ -54,11 +63,14 @@ function GatewayChat() {
 }
 
 function Chat({ storage }: { storage?: ChatStorage }) {
+  const { t } = useI18n();
+  // The library's "working" loader label is replaced in CSS (chrome.css) with this string.
+  const style = { "--prd-preparing-label": JSON.stringify(t.chat.preparing) } as CSSProperties;
   return (
     // The intelligent-ui provider themes the generated answers (Title, Text, Card, charts…);
     // AgentInterface's own provider themes the chat chrome. Both get the same tokens.
     <ThemeProvider mode="light" lightTheme={intelligentLightTheme}>
-      <div className="prd-app">
+      <div className="prd-app" style={style}>
         <AgentInterface
           storage={storage}
           llm={llm}
@@ -71,18 +83,18 @@ function Chat({ storage }: { storage?: ChatStorage }) {
           <AgentInterface.SidebarHeader agentName={<AppWordmark />} />
           <AgentInterface.SidebarFooter>
             <span className="prd-credit">
-              {CREDIT_TEXT} · Data:{" "}
+              {t.hero.credit} · {t.hero.dataLabel}{" "}
               <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">
                 OpenAlex
               </a>
             </span>
           </AgentInterface.SidebarFooter>
-          <AgentInterface.MobileHeader agentName={<AppWordmark compact />} />
-          <AgentInterface.ThreadHeader showChatTitle />
+          <AgentInterface.MobileHeader agentName={<AppWordmark compact />} actions={<LanguageToggle />} />
+          <AgentInterface.ThreadHeader showChatTitle end={<LanguageToggle />} />
           <AgentInterface.Welcome>
             <WelcomeHero />
           </AgentInterface.Welcome>
-          <AgentInterface.Composer placeholder={COMPOSER_PLACEHOLDER} starters={[]} />
+          <AgentInterface.Composer placeholder={t.chat.composerPlaceholder} starters={[]} />
         </AgentInterface>
       </div>
     </ThemeProvider>

@@ -11,6 +11,7 @@ import {
 } from "ai";
 
 import { envOr, llmMode, requiredEnv } from "@/lib/env";
+import { DEFAULT_LANG, isLang, type Lang } from "@/lib/i18n/languages";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { ownsThread } from "@/lib/openui";
@@ -42,10 +43,12 @@ export async function POST(req: Request) {
     messages,
     threadId,
     model: requestedModel,
+    uiLanguage,
   } = (await req.json()) as {
     messages?: UIMessage[];
     threadId?: string;
     model?: unknown;
+    uiLanguage?: unknown;
   };
 
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -76,11 +79,13 @@ export async function POST(req: Request) {
     return badRequest("messages must end with a user message");
   }
 
+  const basePrompt = direct
+    ? generateSystemPrompt({ library, promptOptions })
+    : generateSystemPrompt({ cloud: true, library, promptOptions });
+
   const result = streamText({
     model: getProvider().chat(model),
-    system: direct
-      ? generateSystemPrompt({ library, promptOptions })
-      : generateSystemPrompt({ cloud: true, library, promptOptions }),
+    system: `${basePrompt}\n\n${uiLanguageHint(isLang(uiLanguage) ? uiLanguage : DEFAULT_LANG)}`,
     messages: modelMessages,
     // Gateway search tools only work with a Gateway key, so direct mode uses only our own tools.
     tools: direct ? ownTools : appTools,
@@ -102,6 +107,12 @@ export async function POST(req: Request) {
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({ stream: result.stream }),
   });
+}
+
+/** A hint only: the question's own language wins (see the prompt rules in src/lib/library.ts). */
+function uiLanguageHint(lang: Lang): string {
+  const name = lang === "id" ? "Indonesian" : "English";
+  return `UI language hint: the app is shown in ${name}. Reply in the language of the user's question; use ${name} (language "${lang}") only when that is unclear.`;
 }
 
 function badRequest(message: string): Response {

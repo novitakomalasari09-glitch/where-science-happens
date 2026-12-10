@@ -6,7 +6,7 @@ export type CountryInfo = { alpha2: string; numeric: string; id: string; en: str
 
 export const COUNTRIES: Record<string, CountryInfo> = {
   AD: { alpha2: "AD", numeric: "020", id: "Andorra", en: "Andorra" },
-  AE: { alpha2: "AE", numeric: "784", id: "Uni Emirat Arab", en: "UAE" },
+  AE: { alpha2: "AE", numeric: "784", id: "Uni Emirat Arab", en: "United Arab Emirates" },
   AF: { alpha2: "AF", numeric: "004", id: "Afghanistan", en: "Afghanistan" },
   AG: { alpha2: "AG", numeric: "028", id: "Antigua dan Barbuda", en: "Antigua and Barbuda" },
   AI: { alpha2: "AI", numeric: "660", id: "Anguilla", en: "Anguilla" },
@@ -34,7 +34,7 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   BM: { alpha2: "BM", numeric: "060", id: "Bermuda", en: "Bermuda" },
   BN: { alpha2: "BN", numeric: "096", id: "Brunei Darussalam", en: "Brunei Darussalam" },
   BO: { alpha2: "BO", numeric: "068", id: "Bolivia", en: "Bolivia" },
-  BQ: { alpha2: "BQ", numeric: "535", id: "Bonaire, Sint Eustatius and Saba", en: "Bonaire, Sint Eustatius and Saba" },
+  BQ: { alpha2: "BQ", numeric: "535", id: "Bonaire, Sint Eustatius and Saba", en: "Caribbean Netherlands" },
   BR: { alpha2: "BR", numeric: "076", id: "Brasil", en: "Brazil" },
   BS: { alpha2: "BS", numeric: "044", id: "Bahama", en: "Bahamas" },
   BT: { alpha2: "BT", numeric: "064", id: "Bhutan", en: "Bhutan" },
@@ -77,11 +77,11 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   FI: { alpha2: "FI", numeric: "246", id: "Finlandia", en: "Finland" },
   FJ: { alpha2: "FJ", numeric: "242", id: "Fiji", en: "Fiji" },
   FK: { alpha2: "FK", numeric: "238", id: "Kepulauan Falkland(Malvinas)", en: "Falkland Islands (Malvinas)" },
-  FM: { alpha2: "FM", numeric: "583", id: "Federasi Mikronesia", en: "Micronesia, Federated States of" },
+  FM: { alpha2: "FM", numeric: "583", id: "Federasi Mikronesia", en: "Micronesia" },
   FO: { alpha2: "FO", numeric: "234", id: "Kepulauan Faroe", en: "Faroe Islands" },
   FR: { alpha2: "FR", numeric: "250", id: "Perancis", en: "France" },
   GA: { alpha2: "GA", numeric: "266", id: "Gabon", en: "Gabon" },
-  GB: { alpha2: "GB", numeric: "826", id: "Britania Raya", en: "UK" },
+  GB: { alpha2: "GB", numeric: "826", id: "Britania Raya", en: "United Kingdom" },
   GD: { alpha2: "GD", numeric: "308", id: "Grenada", en: "Grenada" },
   GE: { alpha2: "GE", numeric: "268", id: "Georgia", en: "Georgia" },
   GF: { alpha2: "GF", numeric: "254", id: "Guyana Perancis", en: "French Guiana" },
@@ -126,7 +126,7 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   KM: { alpha2: "KM", numeric: "174", id: "Komoro", en: "Comoros" },
   KN: { alpha2: "KN", numeric: "659", id: "Saint Kitts dan Nevis", en: "Saint Kitts and Nevis" },
   KP: { alpha2: "KP", numeric: "408", id: "Korea Utara", en: "North Korea" },
-  KR: { alpha2: "KR", numeric: "410", id: "Korea Selatan", en: "Korea, Republic of" },
+  KR: { alpha2: "KR", numeric: "410", id: "Korea Selatan", en: "South Korea" },
   KW: { alpha2: "KW", numeric: "414", id: "Kuwait", en: "Kuwait" },
   KY: { alpha2: "KY", numeric: "136", id: "Kepulauan Cayman", en: "Cayman Islands" },
   KZ: { alpha2: "KZ", numeric: "398", id: "Kazakhstan", en: "Kazakhstan" },
@@ -143,7 +143,7 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   LY: { alpha2: "LY", numeric: "434", id: "Libya", en: "Libya" },
   MA: { alpha2: "MA", numeric: "504", id: "Moroko", en: "Morocco" },
   MC: { alpha2: "MC", numeric: "492", id: "Monako", en: "Monaco" },
-  MD: { alpha2: "MD", numeric: "498", id: "Moldova", en: "Moldova, Republic of" },
+  MD: { alpha2: "MD", numeric: "498", id: "Moldova", en: "Moldova" },
   ME: { alpha2: "ME", numeric: "499", id: "Montenegro", en: "Montenegro" },
   MF: { alpha2: "MF", numeric: "663", id: "Saint Martin (French part)", en: "Saint Martin (French part)" },
   MG: { alpha2: "MG", numeric: "450", id: "Madagaskar", en: "Madagascar" },
@@ -243,8 +243,8 @@ export const COUNTRIES: Record<string, CountryInfo> = {
   VA: { alpha2: "VA", numeric: "336", id: "Vatikan", en: "Holy See (Vatican City State)" },
   VC: { alpha2: "VC", numeric: "670", id: "Saint Vincent dan the Grenadines", en: "Saint Vincent and the Grenadines" },
   VE: { alpha2: "VE", numeric: "862", id: "Venezuela", en: "Venezuela" },
-  VG: { alpha2: "VG", numeric: "092", id: "Virgin Islands, British", en: "Virgin Islands, British" },
-  VI: { alpha2: "VI", numeric: "850", id: "Virgin Islands, U.S.", en: "Virgin Islands, U.S." },
+  VG: { alpha2: "VG", numeric: "092", id: "Virgin Islands, British", en: "British Virgin Islands" },
+  VI: { alpha2: "VI", numeric: "850", id: "Virgin Islands, U.S.", en: "U.S. Virgin Islands" },
   VN: { alpha2: "VN", numeric: "704", id: "Vietnam", en: "Vietnam" },
   VU: { alpha2: "VU", numeric: "548", id: "Vanuatu", en: "Vanuatu" },
   WF: { alpha2: "WF", numeric: "876", id: "Wallis and Futuna", en: "Wallis and Futuna" },
@@ -270,4 +270,9 @@ export const UNNUMBERED_SHAPES: Record<string, string> = { Kosovo: "XK" };
 /** Indonesian display name for an ISO alpha-2 code; falls back to the given name or the code. */
 export function countryNameId(alpha2: string, fallback?: string): string {
   return COUNTRIES[alpha2.toUpperCase()]?.id ?? fallback ?? alpha2;
+}
+
+/** Display name in "en" or "id" for an ISO alpha-2 code; falls back to the given name or the code. */
+export function countryName(alpha2: string, lang: "en" | "id", fallback?: string): string {
+  return COUNTRIES[alpha2.toUpperCase()]?.[lang] ?? fallback ?? alpha2;
 }

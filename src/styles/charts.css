@@ -1,0 +1,299 @@
+/* RankingChart and TrendChart (src/components/genui/*-chart-view.tsx), plus the EN/ID toggle.
+   Cards, stats, captions and the selection callout come from chart-card.css / world-map.css. */
+
+/* ── Ranking ─────────────────────────────────────────────── */
+.prd-ranking {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+
+.prd-ranking__plot {
+  position: relative;
+}
+
+.prd-ranking__plot .recharts-wrapper,
+.prd-trend .recharts-wrapper {
+  font-family: var(--prd-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Recharts draws a focus ring on the svg; the rows carry focus instead. */
+.prd-ranking__plot svg:focus,
+.prd-trend svg:focus {
+  outline: none;
+}
+
+.prd-ranking__bar {
+  transition: fill var(--prd-duration-fast) ease;
+}
+
+/* One HTML row per bar, laid exactly over the plot rows. */
+.prd-ranking__rows {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: grid;
+  grid-auto-rows: var(--prd-row-h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prd-ranking__row {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--prd-gutter) minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 0;
+  padding: 5px 2px 0 0;
+  border-radius: var(--prd-radius-sm);
+  background: transparent;
+  color: var(--prd-text);
+  text-align: left;
+  font-size: var(--prd-text-md);
+  line-height: 20px;
+  transition: background-color var(--prd-duration-fast) ease;
+}
+
+.prd-ranking__row:hover {
+  background: rgba(17, 24, 54, 0.035);
+}
+
+.prd-ranking__row:focus-visible {
+  outline: 2px solid var(--prd-indigo);
+  outline-offset: 1px;
+}
+
+.prd-ranking__row[aria-pressed="true"] {
+  background: rgba(17, 24, 54, 0.05);
+}
+
+.prd-ranking__rank {
+  padding-left: 6px;
+  font-size: var(--prd-text-xs);
+  font-weight: 600;
+  color: var(--prd-text-muted);
+}
+
+.prd-ranking__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 560;
+  color: var(--prd-ink);
+}
+
+.prd-ranking__name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prd-ranking__value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
+.prd-ranking__value strong {
+  font-weight: 650;
+  color: var(--prd-ink);
+}
+
+.prd-ranking__share {
+  min-width: 3.4em;
+  text-align: right;
+  font-size: var(--prd-text-xs);
+  color: var(--prd-text-muted);
+}
+
+.prd-ranking__row[aria-pressed="true"] .prd-ranking__rank,
+.prd-ranking__row[aria-pressed="true"] .prd-ranking__share {
+  color: var(--prd-ink);
+}
+
+.prd-ranking__callout {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--prd-space-3) var(--prd-space-4);
+}
+
+.prd-ranking__callout-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.prd-ranking__callout-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: var(--prd-text-sm);
+  color: var(--prd-text-secondary);
+}
+
+.prd-ranking__callout-facts strong {
+  font-weight: 650;
+  color: var(--prd-ink);
+}
+
+.prd-ranking__callout .prd-button {
+  align-self: center;
+}
+
+@container (max-width: 420px) {
+  .prd-ranking__row {
+    font-size: var(--prd-text-sm);
+  }
+
+  .prd-ranking__value {
+    gap: 6px;
+    padding-left: 6px;
+  }
+
+  .prd-ranking__callout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .prd-ranking__callout .prd-button {
+    align-self: flex-start;
+  }
+}
+
+/* ── Trend ───────────────────────────────────────────────── */
+.prd-trend {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  height: 300px;
+  min-width: 0;
+}
+
+@container (max-width: 520px) {
+  .prd-trend {
+    height: 240px;
+  }
+}
+
+.prd-trend__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 -6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--prd-text-xs);
+  color: var(--prd-text-muted);
+}
+
+.prd-trend__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.prd-trend__key {
+  width: 22px;
+  height: 0;
+  border-top: 2.5px solid var(--prd-accent);
+}
+
+.prd-trend__key--dashed {
+  border-top-style: dashed;
+  border-top-width: 2px;
+}
+
+.prd-tooltip--chart {
+  position: static;
+  transform: none;
+}
+
+.prd-tooltip--chart em {
+  font-style: normal;
+  font-size: var(--prd-text-2xs);
+  color: #ffd38a;
+}
+
+.prd-growth {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.prd-growth > span:first-child {
+  font-size: 0.85em;
+}
+
+.prd-growth--up > span:first-child {
+  color: var(--prd-teal-text);
+}
+
+.prd-growth--down > span:first-child {
+  color: var(--prd-rose-text);
+}
+
+/* ── EN / ID toggle ──────────────────────────────────────── */
+.prd-lang {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--prd-radius-full);
+  background: var(--prd-surface);
+  border: 1px solid var(--prd-border);
+  box-shadow: var(--prd-shadow-xs);
+}
+
+.prd-lang__option {
+  position: relative;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--prd-radius-full);
+  font-size: var(--prd-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--prd-text-muted);
+  transition:
+    background-color var(--prd-duration-fast) ease,
+    color var(--prd-duration-fast) ease;
+}
+
+/* Invisible hit area so each half is a >= 40px tap target. */
+.prd-lang__option::before {
+  content: "";
+  position: absolute;
+  inset: -7px -2px;
+}
+
+.prd-lang__option:hover {
+  color: var(--prd-ink);
+}
+
+.prd-lang__option[aria-pressed="true"] {
+  background: var(--prd-ink);
+  color: var(--prd-on-ink);
+}
+
+.prd-lang__option:focus-visible {
+  outline: 2px solid var(--prd-indigo);
+  outline-offset: 2px;
+}
+
+.openui-agent-mobile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -65,7 +65,7 @@
 }
 
 /* ── "Working" loader shown before the first tool call (MessageLoading). The library renders its
-   mascot and an English label here with no prop to change them, so: our globe, Indonesian text. */
+   mascot and an English label here with no prop to change them, so: our globe and our own text. */
 .prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__glyph {
   display: none;
 }
@@ -86,7 +86,8 @@
 }
 
 .prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__toggle-label::after {
-  content: "Menyiapkan jawaban…";
+  /* Set from the i18n dictionary on .prd-app (cloud-chat.tsx). */
+  content: var(--prd-preparing-label, "…");
   font-size: var(--prd-text-sm);
 }
 
@@ -125,4 +126,13 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.prd-dev-preview__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--prd-text-muted);
 }

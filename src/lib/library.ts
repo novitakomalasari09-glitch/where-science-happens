@@ -8,36 +8,53 @@ import {
   promptOptions as basePromptOptions,
 } from "@openuidev/intelligent-ui-library";
 
+import { RankingChart } from "@/components/genui/ranking-chart";
+import { TrendChart } from "@/components/genui/trend-chart";
 import { WorldMap } from "@/components/genui/world-map";
 
-// No `slots`: intelligent-ui types every `children` prop as `Node` (z.any()), so any component,
-// WorldMap included, is already allowed in Col/Row/Card/Box/Grid. `extend` rejects slots on such props
-// ("Col has no content slot"), so WorldMap is added as a plain component.
+// No `slots`: intelligent-ui types every `children` prop as `Node` (z.any()), so any component is
+// already allowed in Col/Row/Card/Box/Grid. `extend` rejects slots on such props
+// ("Col has no content slot"), so our charts are added as plain components.
 export const library = baseLibrary.extend({
-  components: { add: [WorldMap] },
+  components: { add: [WorldMap, RankingChart, TrendChart] },
 });
 
+// ── Prompt rules: one line per rule, easy to edit. ──────────────────────────
 const researchRules: string[] = [
-  "Answer research questions in the user's language (default Bahasa Indonesia).",
-  "For 'where/which country' research questions: call research_by_country first with English search_terms, then render WorldMap(dataRef, title, topicLabel) with the exact data_ref from the tool result.",
-  "Never write numbers that are not in a tool result. Prefer letting WorldMap show the numbers. If you mention numbers in text, copy them from headline_id or the tool result verbatim.",
+  // Language
+  "Reply in the language of the user's question (Indonesian or English). The UI language hint below is only a fallback when the question's language is unclear. Set the tools' language input to that same language (\"id\" or \"en\").",
+  // Question type -> tool + component
+  "WHERE / which countries / map questions: call research_by_country, then render WorldMap(dataRef, title, topicLabel).",
+  "WHO LEADS / top / ranking / most questions: call research_by_country, then render RankingChart(dataRef, title, topicLabel).",
+  "HOW HAS X CHANGED / trend / over time / growth questions: call research_trend (pass country as ISO2 when the user names one country, e.g. \"ID\"), then render TrendChart(dataRef, title, topicLabel).",
+  // TEMPORARY until step 4 adds the compare view: replace this rule then.
+  "COMPARE questions (for now): call research_by_country and render RankingChart, plus one short Text line saying a side-by-side compare view is coming soon.",
+  // Honesty
+  "Always pass the exact data_ref from the matching tool result (research_trend refs only for TrendChart; research_by_country refs for WorldMap and RankingChart).",
+  "Never type numbers yourself; the charts show them. Numbers in text may only be copied verbatim from the tool's headline.",
   "If the tool returns no_data or error, say so plainly; do not guess.",
-  "Keep text short: one Title, at most one short Text line, then the WorldMap.",
+  "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart.",
 ];
 
-// Uses a real data_ref (renewable energy, 2020-2025). In answers, always use the ref from this turn's tool result.
-const researchExample = `root = Col([title, intro, map])
+// Real data_refs and headlines (December 2026), so these examples render if copied; in answers always use
+// the ref and headline from this turn's tool result.
+const mapExample = `root = Col([title, intro, map])
 title = Title("Riset energi terbarukan per negara")
 intro = Text("Negara dengan warna lebih gelap menerbitkan lebih banyak paper tentang energi terbarukan.", "sm")
-map = WorldMap("WzEsInJlbmV3YWJsZSBlbmVyZ3kiLDIwMjAsMjAyNSwwXQ", "Paper energi terbarukan per negara, 2020-2025", "energi terbarukan")`;
+map = WorldMap("WzIsImNvdW50cnkiLCJyZW5ld2FibGUgZW5lcmd5IiwyMDIwLDIwMjUsMF0", "Paper energi terbarukan per negara, 2020-2025", "energi terbarukan")`;
 
-// TEMPORARY (until step 3 adds ranking/trend/compare views): delete this array and its spread below.
-const interimRules: string[] = [
-  "Ranking ('siapa memimpin'), trend ('bagaimana tren') and compare ('bandingkan') views are not built yet. For such questions still call research_by_country and render WorldMap (for a single-country trend question, map the topic worldwide), then add exactly one short Text line saying that ranking/trend/compare views are coming soon, e.g. \"Tampilan peringkat, tren, dan perbandingan segera hadir.\"",
-];
+const rankingExample = `root = Col([title, intro, chart])
+title = Title("Who leads artificial intelligence research?")
+intro = Text("United States leads with 80,903 papers, followed by China (77,413) and India (63,356).", "sm")
+chart = RankingChart("WzIsImNvdW50cnkiLCJhcnRpZmljaWFsIGludGVsbGlnZW5jZSIsMjAyMCwyMDI1LDBd", "Top 10 countries in AI research, 2020-2025", "artificial intelligence")`;
+
+const trendExample = `root = Col([title, intro, chart])
+title = Title("Tren riset perubahan iklim di Indonesia")
+intro = Text("Di Indonesia, jumlah paper tentang topik ini naik 4.947% dari 2011 ke 2025 (100 → 5.047 paper per tahun).", "sm")
+chart = TrendChart("WzIsInRyZW5kIiwiY2xpbWF0ZSBjaGFuZ2UiLDIwMTEsMjAyNiwwLCJJRCJd", "Paper perubahan iklim di Indonesia per tahun", "perubahan iklim")`;
 
 export const promptOptions: PromptOptions = {
   ...basePromptOptions,
-  additionalRules: [...researchRules, ...interimRules, ...(basePromptOptions.additionalRules ?? [])],
-  examples: [researchExample, ...(basePromptOptions.examples ?? [])],
+  additionalRules: [...researchRules, ...(basePromptOptions.additionalRules ?? [])],
+  examples: [mapExample, rankingExample, trendExample, ...(basePromptOptions.examples ?? [])],
 };

@@ -34,3 +34,48 @@ export type ResearchByCountry = {
   no_data: boolean;
   note: string;
 };
+
+export type ResearchTrendQuery = {
+  search_terms: string;
+  /** ISO alpha-2, upper case, when the trend is limited to one author country. */
+  country?: string;
+  from_year: number;
+  to_year: number;
+  open_access_only: boolean;
+};
+
+export type YearCount = {
+  year: number;
+  count: number;
+  /** True for the current calendar year: OpenAlex is still indexing it. */
+  incomplete: boolean;
+};
+
+export type ResearchTrend = {
+  query: ResearchTrendQuery;
+  /** Every year from from_year to to_year, ascending; years OpenAlex did not return are 0. */
+  years: YearCount[];
+  /** Works matching the filter in the whole range (meta.count). */
+  total_papers: number;
+  /** The current year when it is inside the range (partial data), else null. */
+  incomplete_year: number | null;
+  /** Full-year span used for growth (null when the range has no full year). */
+  first_full_year: number | null;
+  last_full_year: number | null;
+  first_full_year_count: number | null;
+  last_full_year_count: number | null;
+  /** (last - first) / first * 100, one decimal; null if fewer than 2 full years or the first is 0. */
+  growth_percent: number | null;
+  /** Full year with the most papers (null when every full year is 0). */
+  peak_year: number | null;
+  peak_count: number | null;
+  fetched_at: string;
+  /** Public OpenAlex URL of the request (never contains a key). */
+  source_url: string;
+  no_data: boolean;
+};
+
+/** Error body of the /api/research/* routes. `code` lets the UI show a localized message. */
+export type ResearchApiError = {
+  error: { message: string; code: "invalid_ref" | "timeout" | "rate_limited" | "http" | "network" | "invalid_response" | "unknown" };
+};

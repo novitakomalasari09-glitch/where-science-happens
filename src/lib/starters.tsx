@@ -9,36 +9,16 @@ export type StarterKind = "map" | "ranking" | "trend" | "compare";
 
 export type Starter = {
   kind: StarterKind;
-  /** Question type, shown as the card's label. */
-  label: string;
-  prompt: string;
   Icon: ComponentType<{ className?: string }>;
 };
 
-/** Welcome-screen starters, one per question type. */
+/**
+ * Welcome-screen starters, one per question type. Labels and prompts live in the i18n dictionary
+ * (`starters.<kind>`), so the prompt is sent in the chosen UI language.
+ */
 export const STARTERS: Starter[] = [
-  {
-    kind: "map",
-    label: "Di mana…",
-    prompt: "Di mana riset energi terbarukan paling banyak dilakukan?",
-    Icon: MapIcon,
-  },
-  {
-    kind: "ranking",
-    label: "Siapa memimpin…",
-    prompt: "Siapa yang memimpin riset kecerdasan buatan?",
-    Icon: RankingIcon,
-  },
-  {
-    kind: "trend",
-    label: "Bagaimana tren…",
-    prompt: "Bagaimana tren riset perubahan iklim di Indonesia?",
-    Icon: TrendIcon,
-  },
-  {
-    kind: "compare",
-    label: "Bandingkan…",
-    prompt: "Bandingkan riset malaria Indonesia, Malaysia, dan Vietnam",
-    Icon: CompareIcon,
-  },
+  { kind: "map", Icon: MapIcon },
+  { kind: "ranking", Icon: RankingIcon },
+  { kind: "trend", Icon: TrendIcon },
+  { kind: "compare", Icon: CompareIcon },
 ];

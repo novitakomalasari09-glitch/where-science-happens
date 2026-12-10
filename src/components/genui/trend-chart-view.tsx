@@ -1,0 +1,276 @@
+"use client";
+
+import { useId, useMemo } from "react";
+import { Area, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
+import { flagEmoji } from "@/lib/geo/flag";
+import { useI18n } from "@/lib/i18n/context";
+import type { ResearchTrend } from "@/lib/openalex/types";
+
+import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
+import { useResearchData } from "./use-research-data";
+
+export type TrendChartViewProps = {
+  dataRef: string;
+  title: string;
+  topicLabel?: string | null;
+};
+
+const ACCENT = "var(--prd-accent)";
+
+type Point = {
+  year: number;
+  count: number;
+  incomplete: boolean;
+  /** Full years only (solid line + area). */
+  full: number | null;
+  /** Last full year + the incomplete year (dashed segment). */
+  partial: number | null;
+};
+
+type DotProps = { cx?: number; cy?: number; payload?: Point };
+
+export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewProps) {
+  const { t, num, compact, signedPct, country } = useI18n();
+  const loaded = useResearchData<ResearchTrend>("trend", dataRef);
+  const data = loaded.status === "ok" ? loaded.data : null;
+  const gradientId = `prd-trend-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  const points = useMemo<Point[]>(() => {
+    if (!data) return [];
+    const lastFull = data.last_full_year;
+    return data.years.map((y) => ({
+      year: y.year,
+      count: y.count,
+      incomplete: y.incomplete,
+      full: y.incomplete ? null : y.count,
+      partial: y.incomplete || (lastFull !== null && y.year === lastFull) ? y.count : null,
+    }));
+  }, [data]);
+
+  const cardTitle = title || t.trend.defaultTitle;
+  const kicker = t.chart.kickerTrend;
+
+  if (loaded.status === "invalid" || loaded.status === "error") {
+    return (
+      <ChartCard kicker={kicker} title={cardTitle}>
+        <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
+      </ChartCard>
+    );
+  }
+
+  if (!data) {
+    return (
+      <ChartCard kicker={kicker} title={cardTitle} subtitle={t.chart.loading} busy>
+        <ChartSkeleton variant="map" label={t.chart.loadingLabel} />
+      </ChartCard>
+    );
+  }
+
+  const { query } = data;
+  const topicText = topicLabel?.trim() || query.search_terms;
+  const subtitle = (
+    <MetaChips
+      items={[
+        { label: topicText },
+        { label: yearRange(query.from_year, query.to_year) },
+        query.country
+          ? {
+              label: country(query.country),
+              icon: (
+                <span className="prd-flag" aria-hidden="true">
+                  {flagEmoji(query.country)}
+                </span>
+              ),
+            }
+          : { label: t.chart.worldwide },
+        query.open_access_only ? { label: t.chart.openAccessOnly, accent: true } : { label: t.chart.allAccess },
+      ]}
+    />
+  );
+  const caption = (
+    <ResearchCaption
+      fetchedAt={data.fetched_at}
+      sourceUrl={data.source_url}
+      notes={[
+        t.chart.notes.recentIndexing,
+        data.incomplete_year !== null ? t.chart.notes.incompleteYear(data.incomplete_year) : null,
+      ]}
+    />
+  );
+
+  if (data.no_data) {
+    return (
+      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption}>
+        <ChartState>{t.chart.noData}</ChartState>
+      </ChartCard>
+    );
+  }
+
+  const formatCount = (n: number) => num(Math.round(n));
+  const growth = data.growth_percent;
+  const growthArrow = growth === null ? "" : growth > 0 ? "↑" : growth < 0 ? "↓" : "→";
+  const growthTone = growth === null || growth === 0 ? "flat" : growth > 0 ? "up" : "down";
+
+  // The incomplete year gets a hollow, dashed point; its label lives in the legend above the plot,
+  // so it can never collide with the curve.
+  const renderPartialDot = ({ cx, cy, payload }: DotProps) => {
+    if (cx === undefined || cy === undefined || !payload?.incomplete) return <g key={`d-${payload?.year}`} />;
+    return (
+      <circle
+        key={`d-${payload.year}`}
+        cx={cx}
+        cy={cy}
+        r={4.5}
+        fill="var(--prd-surface)"
+        stroke={ACCENT}
+        strokeWidth={2}
+        strokeDasharray="2.5 2"
+      />
+    );
+  };
+
+  return (
+    <ChartCard
+      kicker={kicker}
+      title={cardTitle}
+      subtitle={subtitle}
+      caption={caption}
+      className="prd-trend-card"
+      stats={
+        <StatChips
+          items={[
+            {
+              label: t.trend.stats.total,
+              value: <CountUp value={data.total_papers} format={formatCount} />,
+              hint: yearRange(query.from_year, query.to_year),
+            },
+            {
+              label: t.trend.stats.growth,
+              value:
+                growth === null ? (
+                  t.trend.stats.growthNone
+                ) : (
+                  <span className={`prd-growth prd-growth--${growthTone}`}>
+                    <span aria-hidden="true">{growthArrow}</span>
+                    <span className="prd-sr-only">{growth > 0 ? t.trend.up : growth < 0 ? t.trend.down : ""}</span>
+                    <CountUp value={growth} format={(v) => signedPct(Math.round(v * 10) / 10)} />
+                  </span>
+                ),
+              hint:
+                data.first_full_year !== null && data.last_full_year !== null
+                  ? t.trend.stats.growthHint(data.first_full_year, data.last_full_year)
+                  : undefined,
+            },
+            {
+              label: t.trend.stats.peak,
+              value: data.peak_year !== null ? String(data.peak_year) : "–",
+              hint: data.peak_count !== null ? t.trend.stats.peakHint(num(data.peak_count)) : undefined,
+            },
+          ]}
+        />
+      }
+    >
+      <ul className="prd-trend__legend" aria-hidden="true">
+        <li>
+          <span className="prd-trend__key prd-trend__key--solid" />
+          {t.trend.legendSeries}
+        </li>
+        {data.incomplete_year !== null && (
+          <li>
+            <span className="prd-trend__key prd-trend__key--dashed" />
+            {t.trend.legendIncomplete(data.incomplete_year)}
+          </li>
+        )}
+      </ul>
+      <figure className="prd-trend" role="img" aria-label={t.trend.aria(cardTitle)}>
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 600, height: 280 }}>
+          <ComposedChart data={points} margin={{ top: 10, right: 10, bottom: 0, left: 0 }} accessibilityLayer>
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--prd-accent)" stopOpacity={0.26} />
+                <stop offset="100%" stopColor="var(--prd-accent)" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="var(--prd-border-subtle)" strokeDasharray="2 4" />
+            <XAxis
+              dataKey="year"
+              tickLine={false}
+              axisLine={{ stroke: "var(--prd-border-strong)" }}
+              tick={{ fill: "var(--prd-text-muted)", fontSize: 11 }}
+              interval="preserveStartEnd"
+              minTickGap={14}
+              padding={{ left: 6, right: 6 }}
+            />
+            <YAxis
+              tickFormatter={(v: number) => compact(v)}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--prd-text-muted)", fontSize: 11 }}
+              width={44}
+              allowDecimals={false}
+              domain={[0, "auto"]}
+            />
+            <Tooltip
+              cursor={{ stroke: "var(--prd-border-ink)", strokeDasharray: "3 3" }}
+              content={<TrendTooltip papers={(n) => t.trend.tooltipPapers(num(n))} incomplete={t.trend.incompleteYear} />}
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey="full"
+              stroke={ACCENT}
+              strokeWidth={2.25}
+              fill={`url(#${gradientId})`}
+              dot={false}
+              activeDot={{ r: 4.5, fill: ACCENT, stroke: "var(--prd-surface)", strokeWidth: 2 }}
+              connectNulls={false}
+              isAnimationActive
+              animationDuration={900}
+            />
+            <Area
+              type="monotone"
+              dataKey="partial"
+              stroke={ACCENT}
+              strokeWidth={2}
+              strokeDasharray="5 4"
+              fill={`url(#${gradientId})`}
+              fillOpacity={0.45}
+              dot={renderPartialDot}
+              activeDot={false}
+              connectNulls={false}
+              isAnimationActive
+              animationBegin={700}
+              animationDuration={400}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </figure>
+    </ChartCard>
+  );
+}
+
+type TooltipEntry = { payload?: Point };
+
+function TrendTooltip({
+  active,
+  payload,
+  papers,
+  incomplete,
+}: {
+  active?: boolean;
+  payload?: readonly TooltipEntry[];
+  papers: (n: number) => string;
+  incomplete: string;
+}) {
+  const point = payload?.find((entry) => entry.payload)?.payload;
+  if (!active || !point) return null;
+  return (
+    <div className="prd-tooltip prd-tooltip--chart">
+      <strong>{point.year}</strong>
+      <span className="prd-tabular">{papers(point.count)}</span>
+      {point.incomplete && <em>{incomplete}</em>}
+    </div>
+  );
+}

@@ -169,7 +169,7 @@
 
 .prd-globe {
   position: relative;
-  width: clamp(260px, min(34vw, 46vh), 440px);
+  width: clamp(260px, min(34vw, 42vh), 440px);
   aspect-ratio: 1;
   opacity: 0;
   transition: opacity 900ms var(--prd-ease-out);
@@ -354,7 +354,7 @@
 }
 
 .prd-starter:hover:not(:disabled) {
-  transform: translateY(-3px);
+  --lift: -3px;
   border-color: color-mix(in srgb, var(--card-accent) 35%, transparent);
   background: var(--prd-glass-strong);
   box-shadow:
@@ -368,7 +368,7 @@
 }
 
 .prd-starter:active:not(:disabled) {
-  transform: translateY(-1px);
+  --lift: -1px;
 }
 
 .prd-starter:disabled {
@@ -444,9 +444,8 @@
 
 /* Featured card art: the dot-grid world in indigo, fading in from the bottom. */
 .prd-starter__art {
-  flex: 1;
-  min-height: 70px;
-  margin: 2px -18px -18px;
+  position: absolute;
+  inset: 0;
   background: var(--prd-gradient-brand);
   opacity: 0.7;
   -webkit-mask-image: url("/dot-world.svg"), linear-gradient(to bottom, transparent 0%, #000 55%);
@@ -532,8 +531,7 @@
   font-size: 16px;
 }
 
-.openui-agent-container--mobile .prd-starter__arrow,
-.openui-agent-container--mobile .prd-starter__art {
+.openui-agent-container--mobile .prd-starter__arrow {
   display: none;
 }
 
@@ -568,6 +566,379 @@
   }
 
   .prd-starter:hover:not(:disabled) {
+    --lift: 0px;
+  }
+}
+
+/* ── Bento cards, step 3: text column + animated mini preview, hover tilt, border shimmer, idle float.
+   Only transform / translate / opacity / stroke-dashoffset animate. Everything stops under
+   prefers-reduced-motion and while the bento is off-screen ([data-paused], set by welcome-hero.tsx);
+   the whole hero unmounts once a conversation starts. ── */
+
+.prd-starter {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(var(--lift, 0px));
+  transform-style: preserve-3d;
+  animation: prd-float 7s ease-in-out var(--prd-float-delay, 0s) infinite;
+}
+
+/* Hovered cards stop floating so the tilt feels anchored to the pointer. */
+.prd-starter:hover:not(:disabled) {
+  animation-play-state: paused;
+}
+
+@keyframes prd-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+.prd-starter__text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Gradient border shimmer: a ring masked to the 1.5px border, with a conic sweep that only
+   rotates (transform) while the card is hovered or focused. */
+.prd-starter__ring {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--prd-duration) ease;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.prd-starter__sweep {
+  position: absolute;
+  inset: -80%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 200deg,
+    color-mix(in srgb, var(--card-accent) 70%, transparent) 260deg,
+    #ffffff 300deg,
+    var(--card-accent) 330deg,
+    transparent 360deg
+  );
+  animation: prd-spin 2.8s linear infinite paused;
+}
+
+.prd-starter:hover:not(:disabled) .prd-starter__ring,
+.prd-starter:focus-visible .prd-starter__ring {
+  opacity: 1;
+}
+
+.prd-starter:hover:not(:disabled) .prd-starter__sweep,
+.prd-starter:focus-visible .prd-starter__sweep {
+  animation-play-state: running;
+}
+
+/* ── Mini previews ── */
+.prd-pv {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 40px;
+  margin-top: auto;
+  pointer-events: none;
+}
+
+.prd-pv svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.prd-pv__base {
+  stroke: color-mix(in srgb, var(--card-accent) 22%, transparent);
+  stroke-width: 1;
+}
+
+/* Where: dot world + pulsing hotspots. */
+.prd-pv--map {
+  flex: 1;
+  min-height: 70px;
+  height: auto;
+  margin: 2px -18px -18px;
+}
+
+.prd-pv__hotspot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--prd-amber);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.prd-pv__hotspot::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--prd-amber);
+  opacity: 0;
+  animation: prd-pulse 2.4s var(--prd-ease-out) infinite;
+}
+
+.prd-pv__hotspot:nth-of-type(2)::after {
+  animation-delay: 0.6s;
+}
+.prd-pv__hotspot:nth-of-type(3) {
+  background: var(--prd-teal);
+}
+.prd-pv__hotspot:nth-of-type(3)::after {
+  border-color: var(--prd-teal);
+  animation-delay: 1.2s;
+}
+.prd-pv__hotspot:nth-of-type(4)::after {
+  animation-delay: 1.8s;
+}
+
+@keyframes prd-pulse {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Who leads: bars grow in a staggered loop. */
+.prd-pv__track {
+  fill: color-mix(in srgb, var(--card-accent) 9%, transparent);
+}
+
+.prd-pv__bar {
+  fill: var(--card-accent);
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: prd-bar-grow 4.2s var(--prd-ease-out) infinite;
+}
+
+.prd-pv--ranking g:nth-child(n + 2) .prd-pv__bar {
+  opacity: 0.78;
+}
+.prd-pv--ranking g:nth-child(n + 4) .prd-pv__bar {
+  opacity: 0.58;
+}
+
+@keyframes prd-bar-grow {
+  0% {
+    transform: scaleX(0.04);
+  }
+  28%,
+  82% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0.04);
+  }
+}
+
+/* Trend: the line draws itself; a dot rides its tip (keyframes follow the path's vertices,
+   timed by cumulative length so dot and stroke stay in step). */
+.prd-pv__line {
+  fill: none;
+  stroke: var(--card-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 174;
+  stroke-dashoffset: 174;
+  animation: prd-line-draw 4.6s linear infinite;
+}
+
+.prd-pv__area {
+  fill: var(--card-accent);
+  opacity: 0;
+  animation: prd-area-in 4.6s linear infinite;
+}
+
+.prd-pv__dot {
+  fill: var(--card-accent);
+  animation: prd-dot-ride 4.6s linear infinite;
+}
+
+.prd-pv__dot-halo {
+  fill: color-mix(in srgb, var(--card-accent) 22%, transparent);
+}
+
+.prd-pv__draw {
+  animation: prd-fade-cycle 4.6s linear infinite;
+}
+
+@keyframes prd-line-draw {
+  0% {
+    stroke-dashoffset: 174;
+  }
+  55%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes prd-area-in {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  68%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+@keyframes prd-dot-ride {
+  0% { transform: translate(4px, 46px); }
+  5.9% { transform: translate(22px, 42px); }
+  11.6% { transform: translate(40px, 44px); }
+  18.3% { transform: translate(58px, 33px); }
+  24% { transform: translate(76px, 35px); }
+  30.7% { transform: translate(94px, 24px); }
+  36.8% { transform: translate(112px, 18px); }
+  42.5% { transform: translate(130px, 20px); }
+  49.2% { transform: translate(148px, 9px); }
+  55%,
+  100% { transform: translate(166px, 6px); }
+}
+
+@keyframes prd-fade-cycle {
+  0%,
+  86% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Compare: three columns trade places as the tallest. */
+.prd-pv__col {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: prd-col-a 5.4s ease-in-out infinite;
+}
+
+.prd-pv__col--0 {
+  fill: #0072b2;
+}
+.prd-pv__col--1 {
+  fill: #e69f00;
+  animation-name: prd-col-b;
+}
+.prd-pv__col--2 {
+  fill: #009e73;
+  animation-name: prd-col-c;
+}
+
+.prd-pv__chip {
+  fill: color-mix(in srgb, var(--card-accent) 30%, transparent);
+}
+
+@keyframes prd-col-a {
+  0%, 100% { transform: scaleY(0.92); }
+  33% { transform: scaleY(0.48); }
+  66% { transform: scaleY(0.66); }
+}
+@keyframes prd-col-b {
+  0%, 100% { transform: scaleY(0.52); }
+  33% { transform: scaleY(0.96); }
+  66% { transform: scaleY(0.6); }
+}
+@keyframes prd-col-c {
+  0%, 100% { transform: scaleY(0.7); }
+  33% { transform: scaleY(0.62); }
+  66% { transform: scaleY(1); }
+}
+
+/* Desktop layout per card: the wide "who leads" card puts its preview on the right. */
+.prd-starter--ranking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 34%);
+  align-items: center;
+  column-gap: 20px;
+}
+
+.prd-starter--ranking .prd-pv {
+  height: 58px;
+  margin: 0;
+}
+
+.openui-agent-container--mobile .prd-starter--ranking {
+  display: flex;
+}
+
+.openui-agent-container--mobile .prd-pv,
+.openui-agent-container--mobile .prd-starter--ranking .prd-pv {
+  height: 34px;
+  margin-top: auto;
+}
+
+.openui-agent-container--mobile .prd-pv--map {
+  flex: none;
+  min-height: 0;
+  height: 40px;
+  margin: auto -13px -14px;
+}
+
+/* Pause everything while the bento is off-screen. */
+.prd-bento[data-paused] .prd-starter,
+.prd-bento[data-paused] .prd-starter *,
+.prd-bento[data-paused] .prd-starter *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prd-starter {
+    animation: none;
     transform: none;
+  }
+
+  .prd-starter__ring {
+    display: none;
+  }
+
+  /* Static previews: the finished state of each animation. */
+  .prd-pv__hotspot::after,
+  .prd-pv__bar,
+  .prd-pv__col,
+  .prd-pv__draw {
+    animation: none;
+  }
+
+  .prd-pv__line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .prd-pv__area {
+    animation: none;
+    opacity: 0.14;
+  }
+
+  .prd-pv__dot {
+    animation: none;
+    transform: translate(166px, 6px);
   }
 }

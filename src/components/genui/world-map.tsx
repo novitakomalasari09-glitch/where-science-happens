@@ -15,11 +15,11 @@ export const WorldMap = defineComponent({
   description:
     "Choropleth world map of paper counts per country. Data is loaded from OpenAlex by dataRef; never pass numbers. " +
     "dataRef is the data_ref string returned by the research_by_country tool, copied exactly. " +
-    "title is a short Indonesian title. topicLabel is the topic in the user's language (used for follow-up questions).",
+    "title is a short title in the user's language. topicLabel is the topic in the user's language (used for follow-up questions).",
   props: z.object({
     dataRef: z.string().describe("data_ref from the research_by_country tool result, copied exactly"),
-    title: z.string().describe("Short title in Indonesian"),
-    topicLabel: z.string().optional().describe("Topic in the user's language, e.g. \"energi terbarukan\""),
+    title: z.string().describe("Short title in the user's language"),
+    topicLabel: z.string().optional().describe("Topic in the user's language, e.g. \"renewable energy\" or \"energi terbarukan\""),
   }),
   component: ({ props }) => <WorldMapView dataRef={props.dataRef} title={props.title} topicLabel={props.topicLabel} />,
 });

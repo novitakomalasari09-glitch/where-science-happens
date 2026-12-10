@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getResearchByCountry } from "@/lib/openalex/countryMap";
 import { encodeDataRef } from "@/lib/openalex/ref";
 
-import { MapPreview } from "./map-preview";
+import { ProgramPreview } from "../program-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -45,5 +45,5 @@ export default async function DevMapPage(props: {
     `map = WorldMap(${s(dataRef)}, ${s(`Paper ${label} per negara, ${years}`)}, ${s(label)})`,
   ].join("\n");
 
-  return <MapPreview program={program} error={error} />;
+  return <ProgramPreview program={program} error={error} />;
 }

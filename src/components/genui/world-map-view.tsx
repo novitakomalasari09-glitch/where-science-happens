@@ -1,19 +1,22 @@
 "use client";
 
-import { useIsStreaming, useTriggerAction } from "@openuidev/react-lang";
+import { useTriggerAction } from "@openuidev/react-lang";
 import { geoEqualEarth } from "d3-geo";
 import { interpolateCividis } from "d3-scale-chromatic";
 import type { Feature, GeoJsonObject, Geometry } from "geojson";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ComposableMap, Geographies, Geography, Graticule, ZoomableGroup } from "react-simple-maps";
 
-import { ChartCaption, ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
 import { ArrowRightIcon, MinusIcon, PlusIcon, ResetIcon } from "@/components/ui/icons";
 import worldTopology from "@/data/countries-110m.json";
-import { formatCompactId, formatDateId, formatNumberId, formatPercentId } from "@/lib/format";
-import { countryNameId, NUMERIC_TO_ALPHA2, UNNUMBERED_SHAPES } from "@/lib/geo/countries";
+import { NUMERIC_TO_ALPHA2, UNNUMBERED_SHAPES } from "@/lib/geo/countries";
 import { flagEmoji } from "@/lib/geo/flag";
+import { useI18n } from "@/lib/i18n/context";
 import type { CountryCount, ResearchByCountry } from "@/lib/openalex/types";
+
+import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
+import { useResearchData } from "./use-research-data";
 
 export type WorldMapViewProps = {
   dataRef: string;
@@ -37,17 +40,11 @@ const geography = worldTopology as unknown as GeoJsonObject;
 const dropAntarctica = (features: Feature<Geometry>[]) => features.filter((f) => f.id !== "010");
 
 const NO_DATA_FILL = "var(--prd-no-data)";
-const REF_PATTERN = /^[A-Za-z0-9_-]{4,400}$/;
-const KICKER = "Peta · OpenAlex";
 
 /** Cividis, reversed so more papers = darker. Kept away from the palest yellow so it never reads as "no data". */
 function colorAt(t: number): string {
   return interpolateCividis(0.92 - 0.92 * Math.min(Math.max(t, 0), 1));
 }
-
-type LoadState =
-  | { ref: string; status: "ok"; data: ResearchByCountry }
-  | { ref: string; status: "error"; message: string };
 
 type Ranked = CountryCount & { rank: number; nameId: string };
 type View = { center: [number, number]; zoom: number };
@@ -55,12 +52,9 @@ type View = { center: [number, number]; zoom: number };
 const HOME_VIEW: View = { center: HOME_CENTER, zoom: 1 };
 
 export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) {
-  const isStreaming = useIsStreaming();
   const triggerAction = useTriggerAction();
-  const ref = (dataRef ?? "").trim();
-  const refValid = REF_PATTERN.test(ref);
-
-  const [load, setLoad] = useState<LoadState | null>(null);
+  const { t, num, pct, compact, country } = useI18n();
+  const loaded = useResearchData<ResearchByCountry>("map", dataRef);
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ iso2: string | null; name: string; x: number; y: number; flip: boolean } | null>(null);
   const [view, setView] = useState<View>(HOME_VIEW);
@@ -68,36 +62,11 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
   // react-simple-maps re-reads the latest filter on every render, so it can close over the zoom.
   const filterZoomEvent = useCallback((event: Event) => allowZoomGesture(event, view.zoom), [view.zoom]);
 
-  // Fetch once the program has finished streaming (a streamed string prop may still be partial).
-  useEffect(() => {
-    if (isStreaming || !refValid) return;
-    const controller = new AbortController();
-    fetch(`/api/research/map?ref=${encodeURIComponent(ref)}`, { signal: controller.signal })
-      .then(async (res) => {
-        const body = (await res.json().catch(() => null)) as
-          | (ResearchByCountry & { error?: undefined })
-          | { error?: { message?: string } }
-          | null;
-        if (!res.ok || !body || ("error" in body && body.error)) {
-          const message = (body && "error" in body && body.error?.message) || `HTTP ${res.status}`;
-          setLoad({ ref, status: "error", message });
-          return;
-        }
-        setLoad({ ref, status: "ok", data: body as ResearchByCountry });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setLoad({ ref, status: "error", message: error instanceof Error ? error.message : String(error) });
-      });
-    return () => controller.abort();
-  }, [ref, refValid, isStreaming]);
-
-  const current = load && load.ref === ref ? load : null;
-  const data = current?.status === "ok" ? current.data : null;
+  const data = loaded.status === "ok" ? loaded.data : null;
 
   const model = useMemo(() => {
     if (!data) return null;
-    const ranked: Ranked[] = data.countries.map((c, i) => ({ ...c, rank: i + 1, nameId: countryNameId(c.iso2, c.name) }));
+    const ranked: Ranked[] = data.countries.map((c, i) => ({ ...c, rank: i + 1, nameId: country(c.iso2, c.name) }));
     const byIso = new Map(ranked.map((c) => [c.iso2, c]));
     const counts = ranked.map((c) => c.count);
     const max = counts.length ? Math.max(...counts) : 0;
@@ -106,32 +75,26 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
     const logMax = Math.log10(Math.max(max, 1));
     const scale = (n: number) => (logMax === logMin ? 1 : (Math.log10(Math.max(n, 1)) - logMin) / (logMax - logMin));
     return { ranked, byIso, min, max, scale, ticks: logTicks(min, max, scale) };
-  }, [data]);
+  }, [data, country]);
 
+  const formatCount = (n: number) => num(Math.round(n));
   const topicText = topicLabel?.trim() || data?.query.search_terms || "";
   const yearText = data ? yearRange(data.query.from_year, data.query.to_year) : "";
-  const cardTitle = title || "Peta riset per negara";
+  const cardTitle = title || t.map.defaultTitle;
+  const KICKER = t.chart.kickerMap;
 
-  if (!refValid && !isStreaming) {
+  if (loaded.status === "invalid" || loaded.status === "error") {
     return (
       <ChartCard kicker={KICKER} title={cardTitle}>
-        <ChartState tone="error">Data OpenAlex tidak dapat dimuat: data_ref tidak valid.</ChartState>
-      </ChartCard>
-    );
-  }
-
-  if (current?.status === "error") {
-    return (
-      <ChartCard kicker={KICKER} title={cardTitle}>
-        <ChartState tone="error">Data OpenAlex tidak dapat dimuat: {current.message}</ChartState>
+        <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
       </ChartCard>
     );
   }
 
   if (!data || !model) {
     return (
-      <ChartCard kicker={KICKER} title={cardTitle} subtitle="Mengambil data dari OpenAlex…" busy>
-        <ChartSkeleton variant="map" label="Memuat data OpenAlex" />
+      <ChartCard kicker={KICKER} title={cardTitle} subtitle={t.chart.loading} busy>
+        <ChartSkeleton variant="map" label={t.chart.loadingLabel} />
       </ChartCard>
     );
   }
@@ -141,17 +104,17 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
       items={[
         ...(topicText ? [{ label: topicText }] : []),
         ...(yearText ? [{ label: yearText }] : []),
-        data.query.open_access_only ? { label: "Akses terbuka saja", accent: true } : { label: "Semua akses" },
+        data.query.open_access_only ? { label: t.chart.openAccessOnly, accent: true } : { label: t.chart.allAccess },
       ]}
     />
   );
 
-  const caption = <SourceCaption data={data} />;
+  const caption = <CountryCaption data={data} />;
 
   if (data.no_data) {
     return (
       <ChartCard kicker={KICKER} title={cardTitle} subtitle={subtitle} caption={caption}>
-        <ChartState>Tidak ada paper yang cocok untuk pencarian ini.</ChartState>
+        <ChartState>{t.chart.noData}</ChartState>
       </ChartCard>
     );
   }
@@ -186,16 +149,16 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
       stats={
         <StatChips
           items={[
-            { label: "Total paper", value: <CountUp value={data.total_papers} format={formatCount} /> },
+            { label: t.chart.stats.totalPapers, value: <CountUp value={data.total_papers} format={formatCount} /> },
             {
-              label: "Negara diketahui",
-              value: <CountUp value={data.known_share} format={formatPercentId} />,
-              hint: `${formatNumberId(data.known_country_papers)} paper`,
+              label: t.chart.stats.knownCountry,
+              value: <CountUp value={data.known_share} format={pct} />,
+              hint: t.chart.stats.knownHint(num(data.known_country_papers)),
             },
             {
-              label: "Negara",
+              label: t.chart.stats.countries,
               value: <CountUp value={model.ranked.length} format={formatCount} />,
-              hint: "≥1 paper",
+              hint: t.chart.stats.countriesHint,
             },
           ]}
         />
@@ -214,7 +177,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
             height={MAP_HEIGHT}
             className="prd-map__svg"
             role="img"
-            aria-label={`Peta jumlah paper per negara: ${cardTitle}`}
+            aria-label={t.map.aria(cardTitle)}
           >
             <ZoomableGroup
               center={view.center}
@@ -246,7 +209,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                   shapes.sort((a, b) => Number(a.iso2 === selected && !!selected) - Number(b.iso2 === selected && !!selected));
                   return shapes.map(({ geo, iso2, shapeName }) => {
                     const entry = iso2 ? model.byIso.get(iso2) : undefined;
-                    const name = iso2 ? countryNameId(iso2, shapeName) : shapeName;
+                    const name = iso2 ? country(iso2, shapeName) : shapeName;
                     const isSelected = !!iso2 && iso2 === selected;
                     return (
                       <Geography
@@ -256,7 +219,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                         className={`prd-geo${entry ? "" : " prd-geo--empty"}${isSelected ? " prd-geo--selected" : ""}`}
                         onPointerMove={(e) => onPointerMove(e, iso2, name)}
                         onClick={() => select(iso2)}
-                        aria-label={entry ? `${name}: ${formatNumberId(entry.count)} paper` : `${name}: tidak ada data`}
+                        aria-label={entry ? t.map.countryAria(name, num(entry.count)) : t.map.countryNoDataAria(name)}
                       />
                     );
                   });
@@ -265,24 +228,24 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
             </ZoomableGroup>
           </ComposableMap>
 
-          {view.zoom > 1 && <p className="prd-map__hint">Seret untuk menggeser peta</p>}
+          {view.zoom > 1 && <p className="prd-map__hint">{t.map.dragHint}</p>}
 
           {hover && (
             <div
               className={`prd-tooltip${hover.flip ? " prd-tooltip--left" : ""}`}
               style={{ left: hover.x, top: hover.y }} role="status" aria-live="polite">
               <strong>{hovered?.nameId ?? hover.name}</strong>
-              <span>{hovered ? `${formatNumberId(hovered.count)} paper · peringkat ${hovered.rank}` : "Tidak ada data"}</span>
+              <span>{hovered ? t.map.tooltip(num(hovered.count), hovered.rank) : t.map.noData}</span>
             </div>
           )}
         </div>
-        <div className="prd-map__controls" role="group" aria-label="Kontrol peta">
+        <div className="prd-map__controls" role="group" aria-label={t.map.controls}>
           <button
             type="button"
             className="prd-icon-button"
             onClick={() => zoomBy(ZOOM_STEP)}
             disabled={view.zoom >= MAX_ZOOM}
-            aria-label="Perbesar peta"
+            aria-label={t.map.zoomIn}
           >
             <PlusIcon />
           </button>
@@ -291,7 +254,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
             className="prd-icon-button"
             onClick={() => zoomBy(1 / ZOOM_STEP)}
             disabled={view.zoom <= MIN_ZOOM}
-            aria-label="Perkecil peta"
+            aria-label={t.map.zoomOut}
           >
             <MinusIcon />
           </button>
@@ -300,40 +263,40 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
             className="prd-icon-button"
             onClick={() => setView(HOME_VIEW)}
             disabled={isHome}
-            aria-label="Kembalikan tampilan peta"
+            aria-label={t.map.reset}
           >
             <ResetIcon />
           </button>
         </div>
       </div>
 
-      <div className="prd-legend" aria-label="Legenda warna: jumlah paper, skala logaritmik">
+      <div className="prd-legend" aria-label={t.map.legendAria}>
         <div className="prd-legend__scale">
-          <span className="prd-legend__title">Jumlah paper (skala log)</span>
+          <span className="prd-legend__title">{t.map.legendTitle}</span>
           <span className="prd-legend__bar" style={{ background: `linear-gradient(to right, ${legendStops})` }} />
           <span className="prd-legend__ticks" aria-hidden="true">
-            {model.ticks.map((t) => (
+            {model.ticks.map((tick) => (
               <span
-                key={t.value}
-                className={`prd-legend__tick prd-legend__tick--${t.align}`}
-                style={{ left: `${t.pos * 100}%` }}
+                key={tick.value}
+                className={`prd-legend__tick prd-legend__tick--${tick.align}`}
+                style={{ left: `${tick.pos * 100}%` }}
               >
-                {formatCompactId(t.value)}
+                {compact(tick.value)}
               </span>
             ))}
           </span>
         </div>
         <span className="prd-legend__nodata">
           <span className="prd-swatch" style={{ background: NO_DATA_FILL }} />
-          Tidak ada data
+          {t.map.noData}
         </span>
       </div>
 
       <div className="prd-map-grid">
-        <section className="prd-callout" aria-live="polite" aria-label="Negara terpilih">
+        <section className="prd-callout" aria-live="polite" aria-label={t.chart.selectedCountry}>
           {selected && selectedCountry ? (
             <>
-              <p className="prd-kicker prd-kicker--plain">Negara terpilih</p>
+              <p className="prd-kicker prd-kicker--plain">{t.chart.selectedCountry}</p>
               <h4 className="prd-callout__name prd-serif">
                 <span className="prd-flag" aria-hidden="true">
                   {flagEmoji(selectedCountry.iso2)}
@@ -341,20 +304,18 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                 {selectedCountry.nameId}
               </h4>
               <p className="prd-callout__count prd-tabular">
-                {formatNumberId(selectedCountry.count)} <span>paper</span>
+                {num(selectedCountry.count)} <span>{t.chart.papersUnit}</span>
               </p>
               <dl className="prd-callout__facts">
                 <div>
-                  <dt>Peringkat</dt>
-                  <dd>
-                    {selectedCountry.rank} dari {formatNumberId(model.ranked.length)} negara
-                  </dd>
+                  <dt>{t.chart.rank}</dt>
+                  <dd>{t.chart.rankOf(selectedCountry.rank, num(model.ranked.length))}</dd>
                 </div>
                 <div>
-                  <dt>Pangsa</dt>
+                  <dt>{t.chart.share}</dt>
                   <dd>
                     {data.known_country_papers > 0
-                      ? `${formatPercentId(selectedCountry.count / data.known_country_papers)} dari paper dengan negara diketahui`
+                      ? t.chart.shareOfKnown(pct(selectedCountry.count / data.known_country_papers))
                       : "-"}
                   </dd>
                 </div>
@@ -364,32 +325,32 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                 className="prd-button"
                 onClick={() =>
                   void triggerAction(
-                    `Tampilkan detail riset ${selectedCountry.nameId} (${selectedCountry.iso2}) untuk topik ${topicText}, ${yearText}`,
+                    t.chart.detailsRequest(selectedCountry.nameId, selectedCountry.iso2, topicText, yearText),
                   )
                 }
               >
-                Lihat detail {selectedCountry.nameId}
+                {t.chart.details(selectedCountry.nameId)}
                 <ArrowRightIcon />
               </button>
             </>
           ) : selected ? (
             <>
-              <p className="prd-kicker prd-kicker--plain">Negara terpilih</p>
+              <p className="prd-kicker prd-kicker--plain">{t.chart.selectedCountry}</p>
               <h4 className="prd-callout__name prd-serif">
                 <span className="prd-flag" aria-hidden="true">
                   {flagEmoji(selected)}
                 </span>
-                {countryNameId(selected)}
+                {country(selected)}
               </h4>
-              <p className="prd-callout__empty">Tidak ada paper tercatat untuk negara ini dalam pencarian ini.</p>
+              <p className="prd-callout__empty">{t.map.noCountryPapers}</p>
             </>
           ) : (
-            <p className="prd-callout__hint">Ketuk negara di peta atau di daftar untuk melihat detailnya.</p>
+            <p className="prd-callout__hint">{t.map.tapHint}</p>
           )}
         </section>
 
-        <section className="prd-rank" aria-label="10 negara teratas">
-          <p className="prd-kicker prd-kicker--plain">10 negara teratas</p>
+        <section className="prd-rank" aria-label={t.map.top10}>
+          <p className="prd-kicker prd-kicker--plain">{t.map.top10}</p>
           <ol className="prd-rank__list">
             {top10.map((c) => (
               <li key={c.iso2}>
@@ -404,7 +365,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                     {flagEmoji(c.iso2)}
                   </span>
                   <span className="prd-rank__name">{c.nameId}</span>
-                  <span className="prd-rank__count prd-tabular">{formatNumberId(c.count)}</span>
+                  <span className="prd-rank__count prd-tabular">{num(c.count)}</span>
                   <span className="prd-rank__track" aria-hidden="true">
                     <span
                       className="prd-rank__bar"
@@ -466,32 +427,16 @@ function logTicks(min: number, max: number, scale: (n: number) => number): Tick[
   return [ends[0], ...picked.sort((a, b) => a.pos - b.pos), ends[1]];
 }
 
-const formatCount = (n: number) => formatNumberId(Math.round(n));
-
-function yearRange(from: number, to: number): string {
-  return from === to ? String(from) : `${from}–${to}`;
-}
-
-function SourceCaption({ data }: { data: ResearchByCountry }) {
+function CountryCaption({ data }: { data: ResearchByCountry }) {
+  const { t, num, pct } = useI18n();
   return (
-    <ChartCaption
-      source={
-        <>
-          Sumber:{" "}
-          <a href="https://openalex.org" target="_blank" rel="noopener noreferrer">
-            OpenAlex
-          </a>
-          , data diambil {formatDateId(data.fetched_at)} (
-          <a href={data.source_url} target="_blank" rel="noopener noreferrer">
-            lihat kueri
-          </a>
-          )
-        </>
-      }
+    <ResearchCaption
+      fetchedAt={data.fetched_at}
+      sourceUrl={data.source_url}
       notes={[
-        "Data negara tidak tersedia untuk semua paper; hitungan hanya mencakup paper dengan negara penulis yang diketahui.",
-        `Negara diketahui: ${formatPercentId(data.known_share)} dari ${formatNumberId(data.total_papers)} paper.`,
-        "Paper dengan penulis dari beberapa negara dihitung untuk setiap negara.",
+        t.chart.notes.countryCoverage,
+        t.chart.notes.knownShare(pct(data.known_share), num(data.total_papers)),
+        t.chart.notes.multiCountry,
       ]}
     />
   );

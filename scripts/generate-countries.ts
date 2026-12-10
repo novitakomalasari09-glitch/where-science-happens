@@ -22,12 +22,28 @@ const ID_OVERRIDES: Record<string, string> = {
   MO: "Makau",
 };
 
+// Short, news-style English names where the CLDR alias is odd ("UK", "Korea, Republic of").
+const EN_OVERRIDES: Record<string, string> = {
+  GB: "United Kingdom",
+  AE: "United Arab Emirates",
+  KR: "South Korea",
+  KP: "North Korea",
+  MD: "Moldova",
+  FM: "Micronesia",
+  VG: "British Virgin Islands",
+  VI: "U.S. Virgin Islands",
+  BQ: "Caribbean Netherlands",
+  TW: "Taiwan",
+  HK: "Hong Kong",
+  MO: "Macao",
+};
+
 const rows = Object.keys(countries.getAlpha2Codes())
   .sort()
   .map((alpha2) => {
     const numeric = countries.alpha2ToNumeric(alpha2) ?? "";
     const id = ID_OVERRIDES[alpha2] ?? countries.getName(alpha2, "id") ?? alpha2;
-    const en = countries.getName(alpha2, "en", { select: "alias" }) ?? countries.getName(alpha2, "en") ?? alpha2;
+    const en = EN_OVERRIDES[alpha2] ?? countries.getName(alpha2, "en", { select: "alias" }) ?? countries.getName(alpha2, "en") ?? alpha2;
     return { alpha2, numeric, id, en };
   });
 
@@ -58,6 +74,11 @@ export const UNNUMBERED_SHAPES: Record<string, string> = { Kosovo: "XK" };
 /** Indonesian display name for an ISO alpha-2 code; falls back to the given name or the code. */
 export function countryNameId(alpha2: string, fallback?: string): string {
   return COUNTRIES[alpha2.toUpperCase()]?.id ?? fallback ?? alpha2;
+}
+
+/** Display name in "en" or "id" for an ISO alpha-2 code; falls back to the given name or the code. */
+export function countryName(alpha2: string, lang: "en" | "id", fallback?: string): string {
+  return COUNTRIES[alpha2.toUpperCase()]?.[lang] ?? fallback ?? alpha2;
 }
 `;
 

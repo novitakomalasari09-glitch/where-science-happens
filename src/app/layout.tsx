@@ -18,9 +18,9 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Peta Riset Dunia",
+  title: "Peta Riset Dunia · World Research Map",
   description:
-    "Peta Riset Dunia (World Research Map): tanyakan riset dunia, jawabannya berupa peta dan grafik interaktif dari data OpenAlex.",
+    "Ask where, who leads and how research on any topic has changed: answers come as interactive maps and charts built from OpenAlex open data. In English and Bahasa Indonesia.",
 };
 
 export const viewport: Viewport = {
@@ -34,7 +34,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${inter.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
+    // SSR default is English; LanguageProvider (src/lib/i18n/context.tsx) updates <html lang> on the client.
+    <html lang="en" className={`${inter.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

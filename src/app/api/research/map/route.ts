@@ -1,41 +1,23 @@
-import { z } from "zod";
-
-import { OpenAlexError } from "@/lib/openalex/client";
+import { researchErrorResponse, CACHE_HEADERS } from "@/lib/openalex/api-response";
 import { getResearchByCountry } from "@/lib/openalex/countryMap";
-import { decodeDataRef, InvalidDataRefError } from "@/lib/openalex/ref";
+import { decodeDataRef } from "@/lib/openalex/ref";
 import type { ResearchByCountry } from "@/lib/openalex/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** GET /api/research/map?ref=<data_ref> -> per-country paper counts from OpenAlex (cached 10 min per URL). */
+/**
+ * GET /api/research/map?ref=<data_ref> -> per-country paper counts from OpenAlex (cached 10 min per URL).
+ * Used by WorldMap and RankingChart (same "country" ref).
+ */
 export async function GET(req: Request) {
   const ref = new URL(req.url).searchParams.get("ref") ?? "";
-
-  let params;
   try {
-    params = decodeDataRef(ref);
-  } catch (error) {
-    const message = error instanceof InvalidDataRefError ? error.message : "data_ref tidak valid.";
-    return Response.json({ error: { message } }, { status: 400 });
-  }
-
-  try {
-    const { from_cache: _fromCache, ...data } = await getResearchByCountry(params, req.signal);
+    const { from_cache: _fromCache, ...data } = await getResearchByCountry(decodeDataRef(ref), req.signal);
     void _fromCache;
     const body: ResearchByCountry = data;
-    return Response.json(body, {
-      headers: { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=600" },
-    });
+    return Response.json(body, { headers: CACHE_HEADERS });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return Response.json({ error: { message: "data_ref tidak valid." } }, { status: 400 });
-    }
-    const message =
-      error instanceof OpenAlexError ? error.message : "Terjadi kesalahan saat mengambil data OpenAlex.";
-    if (!(error instanceof OpenAlexError)) {
-      console.error("/api/research/map failed:", error instanceof Error ? error.message : error);
-    }
-    return Response.json({ error: { message } }, { status: 502 });
+    return researchErrorResponse(error, "/api/research/map");
   }
 }
