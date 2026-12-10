@@ -154,3 +154,15 @@
   font-size: 12px;
   color: var(--prd-text-muted);
 }
+
+/* Mobile drawer is full width, so there is no "outside" to tap: show the sidebar's own close button
+   at the right of the drawer header (the library hides it on mobile). */
+.openui-agent-container--mobile .openui-agent-sidebar-container:not(.openui-agent-sidebar-container--collapsed) .openui-agent-sidebar-header__toggle-button {
+  display: inline-flex;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+}
+.openui-agent-container--mobile .openui-agent-sidebar-container:not(.openui-agent-sidebar-container--collapsed) .openui-agent-sidebar-header__top-row {
+  width: 100%;
+}

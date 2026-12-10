@@ -13,12 +13,16 @@ import { CountryDetail } from "@/components/genui/country-detail";
 import { RankingChart } from "@/components/genui/ranking-chart";
 import { TrendChart } from "@/components/genui/trend-chart";
 import { WorldMap } from "@/components/genui/world-map";
+import { LocalizedTextComponent, LocalizedTitleComponent } from "@/components/genui/localized-text";
 
 // No `slots`: intelligent-ui types every `children` prop as `Node` (z.any()), so any component is
 // already allowed in Col/Row/Card/Box/Grid. `extend` rejects slots on such props
 // ("Col has no content slot"), so our charts are added as plain components.
 export const library = baseLibrary.extend({
-  components: { add: [WorldMap, RankingChart, TrendChart, CountryDetail, CompareCountries] },
+  components: {
+    add: [WorldMap, RankingChart, TrendChart, CountryDetail, CompareCountries],
+    override: [LocalizedTitleComponent, LocalizedTextComponent],
+  },
 });
 
 // ── Prompt rules: one line per rule, easy to edit. ──────────────────────────

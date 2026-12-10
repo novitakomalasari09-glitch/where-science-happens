@@ -6,6 +6,7 @@ import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniRing, MetaChips, Sta
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeField, localizeTitle, localizeTopic } from "@/lib/i18n/topic-lang";
 import type { NamedCount, ResearchCountryDetail, YearCount } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
@@ -19,7 +20,7 @@ export type CountryDetailViewProps = {
 };
 
 export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailViewProps) {
-  const { t, num, pct, country } = useI18n();
+  const { t, num, pct, country, lang } = useI18n();
   const filters = useRefFilters(dataRef);
   const csvHeader = useCsvHeader();
   const loaded = useResearchData<ResearchCountryDetail>("detail", filters.ref);
@@ -27,7 +28,8 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
   const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const kicker = t.chart.kickerDetail;
-  const fallbackTitle = title?.trim() || t.detail.defaultTitle;
+  const topicText = localizeTopic(topicLabel?.trim() || (loaded.status === "ok" ? loaded.data.query.search_terms : ""), lang);
+  const fallbackTitle = localizeTitle("detail", title, topicText, lang, t.detail.defaultTitle);
 
   if (loaded.status === "invalid" || loaded.status === "error") {
     return (
@@ -52,14 +54,14 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
       <span className="prd-flag prd-flag--xl" aria-hidden="true">
         {flagEmoji(query.country)}
       </span>
-      <span>{title?.trim() || name}</span>
+      <span>{title?.trim() ? localizeTitle("detail", title, topicText, lang, name) : name}</span>
     </span>
   );
   const subtitle = (
     <MetaChips
       items={[
         { label: name, icon: <span className="prd-flag" aria-hidden="true">{flagEmoji(query.country)}</span> },
-        { label: topicLabel?.trim() || query.search_terms },
+        { label: topicText },
         { label: years },
         query.open_access_only ? { label: t.chart.openAccessOnly, accent: true } : { label: t.chart.allAccess },
       ]}
@@ -88,7 +90,6 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
     );
   }
 
-  const topicText = topicLabel?.trim() || query.search_terms;
   const csvTitle = title?.trim() || name;
   const csvButton = (
     <CsvButton
@@ -162,7 +163,7 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
       <div className="prd-detail-grid">
         <section className="prd-detail-section prd-enter" style={{ ["--prd-enter-index" as string]: 1 }}>
           <h4 className="prd-detail-section__title">{t.detail.fields}</h4>
-          {data.fields.length ? <BarList items={data.fields} tone="indigo" format={num} /> : <p className="prd-detail-empty">{t.detail.noFields}</p>}
+          {data.fields.length ? <BarList items={data.fields.map((f) => ({ ...f, name: localizeField(f.name, lang) }))} tone="indigo" format={num} /> : <p className="prd-detail-empty">{t.detail.noFields}</p>}
         </section>
         <section className="prd-detail-section prd-enter" style={{ ["--prd-enter-index" as string]: 2 }}>
           <h4 className="prd-detail-section__title">{t.detail.institutions}</h4>

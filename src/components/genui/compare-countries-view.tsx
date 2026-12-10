@@ -7,7 +7,8 @@ import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniSpark, MetaChips } f
 import { okabeIto } from "@/lib/design/tokens";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
-import type { ResearchCompare } from "@/lib/openalex/types";
+import { localizeTitle, localizeTopic } from "@/lib/i18n/topic-lang";
+import type { CompareSeries, ResearchCompare } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
 import { useResearchData } from "./use-research-data";
@@ -54,8 +55,15 @@ function Swatch({ i }: { i: number }) {
 /** Below this many papers in a country's first full year, its growth is flagged as "from a small base". */
 const SMALL_BASE = 50;
 
+function yearCount(s: CompareSeries, year: number | null): number | null {
+  if (year === null) return null;
+  return s.years.find((y) => y.year === year)?.count ?? null;
+}
+const firstCount = (s: CompareSeries) => yearCount(s, s.first_full_year);
+const lastCount = (s: CompareSeries) => yearCount(s, s.last_full_year);
+
 export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCountriesViewProps) {
-  const { t, num, compact, signedPct, country } = useI18n();
+  const { t, num, compact, signedPct, country, lang } = useI18n();
   const filters = useRefFilters(dataRef);
   const csvHeader = useCsvHeader();
   const loaded = useResearchData<ResearchCompare>("compare", filters.ref);
@@ -63,7 +71,8 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
   const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const kicker = t.chart.kickerCompare;
-  const cardTitle = title?.trim() || t.compare.defaultTitle;
+  const topicText = localizeTopic(topicLabel?.trim() || (loaded.status === "ok" ? loaded.data.query.search_terms : ""), lang);
+  const cardTitle = localizeTitle("compare", title, topicText, lang, t.compare.defaultTitle);
 
   const rows = useMemo<Row[]>(() => {
     if (!data) return [];
@@ -101,7 +110,7 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
   const subtitle = (
     <MetaChips
       items={[
-        { label: topicLabel?.trim() || query.search_terms },
+        { label: topicText },
         { label: yearRange(query.from_year, query.to_year) },
         ...data.series.map((s) => ({
           label: country(s.country),
@@ -145,7 +154,6 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
 
   const names = Object.fromEntries(data.series.map((s) => [s.country, country(s.country)]));
 
-  const topicText = topicLabel?.trim() || query.search_terms;
   const csvButton = (
     <CsvButton
       title={cardTitle}
@@ -224,6 +232,13 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
                   <dd className={`prd-tabular prd-growth prd-growth--${tone}`}>
                     {g === null ? (
                       t.trend.stats.growthNone
+                    ) : smallBase.has(s.country) && firstCount(s) !== null && lastCount(s) !== null ? (
+                      <span className="prd-growth--counts">
+                        <span>{num(firstCount(s) as number)}</span>
+                        <span aria-hidden="true">→</span>
+                        <span>{num(lastCount(s) as number)}</span>
+                        <span className="prd-growth__unit">{t.chart.papersUnit}</span>
+                      </span>
                     ) : (
                       <>
                         <span aria-hidden="true">{g > 0 ? "↑" : g < 0 ? "↓" : "→"}</span>

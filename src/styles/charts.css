@@ -678,10 +678,8 @@
   }
 }
 
-/* Mobile: the thread's "scroll to latest" button sat on top of the stat chips. Make it smaller, translucent
-   and tuck it into the right edge (CSS override: AgentInterface exposes no prop for its position). */
-@media (max-width: 640px) {
-  .prd-app .openui-agent-thread-scroll-latest {
+/* All widths: keep it at the right edge, clear of the chart content. */
+.prd-app .openui-agent-thread-scroll-latest {
     left: auto !important;
     right: 12px !important;
     transform: none !important;
@@ -689,7 +687,6 @@
     height: 34px;
     opacity: 0.82;
     backdrop-filter: blur(6px);
-  }
 }
 
 
@@ -964,7 +961,8 @@
 }
 
 .prd-stat__value {
-  font-size: 24px;
+  /* Scales with the chip's own width so 7+ digit numbers never clip (see chart-card.css). */
+  font-size: clamp(13px, 12.5cqi, 24px);
 }
 
 .prd-stat__acc {
@@ -1125,4 +1123,48 @@
   .prd-detail-section:hover {
     translate: none;
   }
+}
+
+/* Compare card facts: keep big numbers inside their column on narrow phones. */
+.prd-compare__facts > div {
+  container-type: inline-size;
+  min-width: 0;
+}
+.prd-compare__facts dd {
+  font-size: clamp(13px, 17cqi, var(--prd-text-lg));
+}
+
+/* Compare card on narrow phones: the middle column is too narrow for "PERTUMBUHAN"/"GROWTH" plus a
+   growth value, so stack the three facts as rows (label left, value right). */
+@media (max-width: 360px) {
+  .prd-compare__facts {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .prd-compare__facts > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .prd-compare__facts dd {
+    margin: 0;
+    font-size: var(--prd-text-md, 16px);
+  }
+}
+
+/* Small-base growth shown as counts ("19 → 11.644 paper"): allow wrapping and scale with the chip. */
+.prd-growth--counts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  row-gap: 0;
+  font-size: clamp(12px, 10.5cqi, 22px);
+}
+.prd-growth__unit {
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--prd-text-muted);
 }

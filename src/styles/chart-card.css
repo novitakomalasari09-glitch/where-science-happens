@@ -279,3 +279,27 @@
     animation: none;
   }
 }
+
+/* Stat numbers must always fit inside their chip on phones (320-390px), including 7+ digit counts
+   such as "1.234.567" and big growth values such as "+61.184,2%".
+   1) On narrow cards the three chips wrap to two rows (2 + 1), so each chip is wider.
+   2) Each chip is its own container, and the value's font scales with the chip width (cqi). */
+@container (max-width: 520px) {
+  .prd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.prd-stat {
+  container-type: inline-size;
+}
+
+.prd-stat__value {
+  font-size: clamp(14px, 15cqi, 24px);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.prd-stat__hint {
+  overflow-wrap: anywhere;
+}

@@ -9,6 +9,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { colors, okabeIto } from "@/lib/design/tokens";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeTitle, localizeTopic } from "@/lib/i18n/topic-lang";
 import type { ResearchByCountry } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
@@ -44,7 +45,7 @@ type ShapeProps = { x?: number; y?: number; width?: number; height?: number; pay
 
 export function RankingChartView({ dataRef, title, topicLabel }: RankingChartViewProps) {
   const triggerAction = useTriggerAction();
-  const { t, num, pct, compact, country } = useI18n();
+  const { t, num, pct, compact, country, lang } = useI18n();
   const filters = useRefFilters(dataRef);
   const csvHeader = useCsvHeader();
   const loaded = useResearchData<ResearchByCountry>("map", filters.ref);
@@ -65,7 +66,8 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
     }));
   }, [data, country]);
 
-  const cardTitle = title || t.ranking.defaultTitle;
+  const topicText = localizeTopic(topicLabel?.trim() || data?.query.search_terms || "", lang);
+  const cardTitle = localizeTitle("ranking", title, topicText, lang, t.ranking.defaultTitle);
   const kicker = t.chart.kickerRanking;
 
   if (loaded.status === "invalid" || loaded.status === "error") {
@@ -84,7 +86,6 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
     );
   }
 
-  const topicText = topicLabel?.trim() || data.query.search_terms;
   const yearText = yearRange(data.query.from_year, data.query.to_year);
   const subtitle = (
     <MetaChips

@@ -6,6 +6,7 @@ import { Area, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis
 import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniSpark, MetaChips, StatChips } from "@/components/ui/chart-card";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeTitle, localizeTopic } from "@/lib/i18n/topic-lang";
 import type { ResearchTrend } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
@@ -36,7 +37,7 @@ const SMALL_BASE = 50;
 type DotProps = { cx?: number; cy?: number; payload?: Point };
 
 export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewProps) {
-  const { t, num, compact, signedPct, country } = useI18n();
+  const { t, num, compact, signedPct, country, lang } = useI18n();
   const filters = useRefFilters(dataRef);
   const csvHeader = useCsvHeader();
   const loaded = useResearchData<ResearchTrend>("trend", filters.ref);
@@ -57,7 +58,8 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
     }));
   }, [data]);
 
-  const cardTitle = title || t.trend.defaultTitle;
+  const topicText = localizeTopic(topicLabel?.trim() || data?.query.search_terms || "", lang);
+  const cardTitle = localizeTitle("trend", title, topicText, lang, t.trend.defaultTitle);
   const kicker = t.chart.kickerTrend;
 
   if (loaded.status === "invalid" || loaded.status === "error") {
@@ -77,7 +79,6 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
   }
 
   const { query } = data;
-  const topicText = topicLabel?.trim() || query.search_terms;
   const subtitle = (
     <MetaChips
       items={[
@@ -203,6 +204,13 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
               value:
                 growth === null ? (
                   t.trend.stats.growthNone
+                ) : smallBase && data.first_full_year_count !== null && data.last_full_year_count !== null ? (
+                  <span className={`prd-growth prd-growth--${growthTone} prd-growth--counts`}>
+                    <span>{num(data.first_full_year_count)}</span>
+                    <span aria-hidden="true">→</span>
+                    <span>{num(data.last_full_year_count)}</span>
+                    <span className="prd-growth__unit">{t.chart.papersUnit}</span>
+                  </span>
                 ) : (
                   <span className={`prd-growth prd-growth--${growthTone}`}>
                     <span aria-hidden="true">{growthArrow}</span>
@@ -212,7 +220,8 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
                 ),
               hint:
                 data.first_full_year !== null && data.last_full_year !== null
-                  ? t.trend.stats.growthHint(data.first_full_year, data.last_full_year) + (smallBase ? " · " + t.dataNotes.smallBaseTag : "")
+                  ? t.trend.stats.growthHint(data.first_full_year, data.last_full_year) +
+                    (smallBase ? " · " + t.dataNotes.smallBaseTag : "")
                   : undefined,
             },
             {

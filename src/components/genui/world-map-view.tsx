@@ -13,6 +13,7 @@ import worldTopology from "@/data/countries-110m.json";
 import { NUMERIC_TO_ALPHA2, UNNUMBERED_SHAPES } from "@/lib/geo/countries";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
+import { localizeTitle, localizeTopic } from "@/lib/i18n/topic-lang";
 import type { CountryCount, ResearchByCountry } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
@@ -55,7 +56,7 @@ const HOME_VIEW: View = { center: HOME_CENTER, zoom: 1 };
 
 export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) {
   const triggerAction = useTriggerAction();
-  const { t, num, pct, compact, country } = useI18n();
+  const { t, num, pct, compact, country, lang } = useI18n();
   const filters = useRefFilters(dataRef);
   const csvHeader = useCsvHeader();
   const loaded = useResearchData<ResearchByCountry>("map", filters.ref);
@@ -84,9 +85,9 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
   }, [data, country]);
 
   const formatCount = (n: number) => num(Math.round(n));
-  const topicText = topicLabel?.trim() || data?.query.search_terms || "";
   const yearText = data ? yearRange(data.query.from_year, data.query.to_year) : "";
-  const cardTitle = title || t.map.defaultTitle;
+  const topicText = localizeTopic(topicLabel?.trim() || data?.query.search_terms || "", lang);
+  const cardTitle = localizeTitle("map", title, topicText, lang, t.map.defaultTitle);
   const KICKER = t.chart.kickerMap;
 
   if (loaded.status === "invalid" || loaded.status === "error") {
