@@ -193,9 +193,11 @@
 }
 
 /* Entrance: fade + short rise. Applied to the hero and to every chart card. */
+/* Starts almost opaque: the welcome screen must be readable in the very first paint (slow phones,
+   in-app browsers), so the entrance only slides and scales, it never hides the content. */
 @keyframes prd-enter {
   from {
-    opacity: 0;
+    opacity: 0.85;
     transform: translateY(14px) scale(0.985);
   }
   to {
@@ -239,4 +241,131 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* OpenUI hides the whole app behind its "restore" loader (a pulsing grey mascot) until React hydrates.
+   On a slow phone that is a blank grey page with a small grey figure. Keep the server-rendered app
+   visible and drop the loader, so the first paint already shows the welcome screen. */
+html .openui-agent-container.openui-agent-container--restoring > :not(.openui-agent-container__restore-loader) {
+  visibility: visible;
+}
+html .openui-agent-container__restore-loader {
+  display: none;
+}
+
+/* The OpenUI mascot (a fluffy dog) must never show. Wherever the library draws it (working rows,
+   loaders), hide the dog and draw our globe instead. */
+.openui-agent-mascot,
+.openui-agent-mascot-loader {
+  visibility: hidden;
+  position: relative;
+}
+.openui-behind-the-scenes__glyph:has(.openui-agent-mascot),
+.openui-behind-the-scenes__glyph:has(.openui-agent-mascot-loader) {
+  position: relative;
+}
+.openui-behind-the-scenes__glyph:has(.openui-agent-mascot)::after,
+.openui-behind-the-scenes__glyph:has(.openui-agent-mascot-loader)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  background: var(--prd-ink);
+  -webkit-mask: url("/loader-globe.svg") center / contain no-repeat;
+  mask: url("/loader-globe.svg") center / contain no-repeat;
+}
+
+/* Conversation loading (AmbientLoader) also draws the dog: hide it and show our globe. */
+.openui-agent-ambient-loader__status {
+  position: relative;
+}
+.openui-agent-ambient-loader__status:has(.openui-agent-mascot-loader)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  background: var(--prd-ink, #111836);
+  -webkit-mask: url("/loader-globe.svg") center / contain no-repeat;
+  mask: url("/loader-globe.svg") center / contain no-repeat;
+  animation: prd-spin 2.4s linear infinite;
+}
+
+/* Mobile drawer: the floating "New chat" button sits at the bottom of the drawer, exactly where the
+   footer credit ("Made by ...") is. Reserve room under the credit for the button (plus the iPhone
+   home-indicator safe area), and make the drawer cover the full width so the page behind cannot
+   show through beside it. */
+@media (max-width: 767px) {
+  html .openui-agent-container--mobile .openui-agent-sidebar-container:not(.openui-agent-sidebar-container--collapsed) {
+    width: 100%;
+    background-color: var(--prd-paper, #f7f7fa);
+    padding-bottom: calc(40px + 18px + 14px + env(safe-area-inset-bottom, 0px));
+  }
+  .openui-agent-new-chat-floating-button {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Header logo + title = back to the welcome screen. Looks like the wordmark, behaves like a button. */
+button.prd-wordmark--home {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+button.prd-wordmark--home:hover {
+  background: rgba(17, 24, 54, 0.06);
+}
+button.prd-wordmark--home:focus-visible {
+  outline: 2px solid var(--prd-ink, #111836);
+  outline-offset: 2px;
+}
+
+button.prd-home-logo {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  border-radius: 50%;
+}
+button.prd-home-logo:focus-visible {
+  outline: 2px solid var(--prd-ink, #111836);
+  outline-offset: 2px;
+}
+
+/* Collapsed desktop rail: the library positions the logo absolutely, which leaves our wrapping
+   button with no size. Give the button the logo's box so it can be clicked. */
+.openui-agent-sidebar-header--collapsed button.prd-home-logo {
+  position: absolute;
+  top: 0;
+  left: calc((32px - 36px) / 2);
+  width: 36px;
+  height: 36px;
+}
+.openui-agent-sidebar-header--collapsed button.prd-home-logo > img.openui-agent-sidebar-header__logo {
+  position: static;
+  left: auto;
+}
+
+/* Desktop conversation header: the app logo + name at the left is the way back to the welcome screen.
+   Phones already have it in the mobile header. */
+.prd-desktop-home {
+  display: inline-flex;
+}
+@media (max-width: 767px) {
+  .prd-desktop-home {
+    display: none;
+  }
 }

@@ -146,7 +146,11 @@ function Chat({ storage }: { storage?: ChatStorage }) {
             </span>
           </AgentInterface.SidebarFooter>
           <AgentInterface.MobileHeader agentName={<AppWordmark compact />} actions={<LanguageToggle />} />
-          <AgentInterface.ThreadHeader showChatTitle end={<LanguageToggle />} />
+          <AgentInterface.ThreadHeader
+            showChatTitle
+            start={<span className="prd-desktop-home"><AppWordmark compact /></span>}
+            end={<LanguageToggle />}
+          />
           <AgentInterface.Welcome>
             <WelcomeHero />
           </AgentInterface.Welcome>
