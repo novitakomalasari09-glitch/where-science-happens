@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { ResearchByCountry } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
+import { detailActionPlan } from "./detail-action";
 import { useResearchData } from "./use-research-data";
 
 export type RankingChartViewProps = {
@@ -242,7 +243,17 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
               type="button"
               className="prd-button"
               onClick={() =>
-                void triggerAction(t.chart.detailsRequest(selectedRow.name, selectedRow.iso2, topicText, yearText))
+                void triggerAction(
+                  t.chart.detailsRequest(selectedRow.name, selectedRow.iso2, topicText, yearText),
+                  undefined,
+                  detailActionPlan({
+                    country: selectedRow.iso2,
+                    search_terms: data.query.search_terms,
+                    from_year: data.query.from_year,
+                    to_year: data.query.to_year,
+                    open_access_only: data.query.open_access_only,
+                  }),
+                )
               }
             >
               {t.chart.details(selectedRow.name)}

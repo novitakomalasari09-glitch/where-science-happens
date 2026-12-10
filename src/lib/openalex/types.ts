@@ -75,6 +75,80 @@ export type ResearchTrend = {
   no_data: boolean;
 };
 
+export type NamedCount = {
+  /** OpenAlex short id, e.g. "21" (field) or "I99065089" (institution). */
+  id: string;
+  /** OpenAlex display name (English). */
+  name: string;
+  count: number;
+};
+
+export type CitedPaper = {
+  /** OpenAlex work id, e.g. "W4220934237". */
+  id: string;
+  title: string;
+  year: number | null;
+  cited_by_count: number;
+  venue: string | null;
+  doi: string | null;
+  /** DOI URL when present, else the OpenAlex work page. */
+  url: string;
+};
+
+export type ResearchCountryDetailQuery = {
+  country: string;
+  search_terms: string;
+  from_year: number;
+  to_year: number;
+  open_access_only: boolean;
+};
+
+export type ResearchCountryDetail = {
+  query: ResearchCountryDetailQuery;
+  /** Papers on the topic with at least one author from the country. */
+  country_papers: number;
+  /** Rank among countries for the same topic/years (null when the country has no papers). */
+  rank: number | null;
+  countries_count: number;
+  /** country_papers / papers with a known author country, 0..1. */
+  share_of_known: number;
+  /** All papers on the topic worldwide (same filter, no country). */
+  topic_total_papers: number;
+  topic_known_share: number;
+  /** Top fields (OpenAlex primary_topic.field), at most 6. */
+  fields: NamedCount[];
+  /** Top institutions located in the country, at most 6. */
+  institutions: NamedCount[];
+  /** Top 5 most-cited papers with an author from the country. */
+  top_papers: CitedPaper[];
+  /** Papers per year for the country in the same range (full years flagged). */
+  sparkline: YearCount[];
+  fetched_at: string;
+  /** Public OpenAlex URL of the country-filtered works (never contains a key). */
+  source_url: string;
+  no_data: boolean;
+};
+
+export type CompareSeries = {
+  country: string;
+  total_papers: number;
+  years: YearCount[];
+  first_full_year: number | null;
+  last_full_year: number | null;
+  growth_percent: number | null;
+  peak_year: number | null;
+  peak_count: number | null;
+  source_url: string;
+};
+
+export type ResearchCompare = {
+  query: { countries: string[]; search_terms: string; from_year: number; to_year: number; open_access_only: boolean };
+  series: CompareSeries[];
+  incomplete_year: number | null;
+  fetched_at: string;
+  no_data: boolean;
+};
+
 /** Error body of the /api/research/* routes. `code` lets the UI show a localized message. */
 export type ResearchApiError = {
   error: { message: string; code: "invalid_ref" | "timeout" | "rate_limited" | "http" | "network" | "invalid_response" | "unknown" };

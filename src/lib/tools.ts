@@ -1,14 +1,16 @@
 import { tool } from "ai";
 import { z } from "zod";
 
-import { formatNumber, formatPercent } from "@/lib/format";
-import { countryName } from "@/lib/geo/countries";
+import { formatNumber, formatPercent, formatSignedPercent } from "@/lib/format";
+import { COUNTRIES, countryName } from "@/lib/geo/countries";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { DEFAULT_LANG, type Lang } from "@/lib/i18n/languages";
 import { OpenAlexError } from "@/lib/openalex/client";
 import { getResearchByCountry, type ResearchByCountry } from "@/lib/openalex/countryMap";
 import { currentYear, DEFAULT_FROM_YEAR, DEFAULT_TO_YEAR } from "@/lib/openalex/params";
-import { encodeDataRef, encodeTrendRef } from "@/lib/openalex/ref";
+import { getCompare, type ResearchCompare } from "@/lib/openalex/compare";
+import { getCountryDetail, type ResearchCountryDetail } from "@/lib/openalex/detail";
+import { encodeCompareRef, encodeDataRef, encodeDetailRef, encodeTrendRef } from "@/lib/openalex/ref";
 import { getResearchTrend, type ResearchTrend } from "@/lib/openalex/trend";
 
 // ── Shared ──────────────────────────────────────────────────────────────────
@@ -97,7 +99,7 @@ export async function executeResearchByCountry(
 const researchByCountry = tool({
   description:
     "Count scholarly papers per author country in OpenAlex for a research topic. Use it for WHERE research on a topic " +
-    "happens, WHICH countries publish most, WHO leads, rankings and comparisons between countries. " +
+    "happens, WHICH countries publish most, WHO leads and rankings. " +
     SEARCH_TERMS_HELP +
     "Returns data_ref (pass it unchanged to WorldMap or RankingChart), totals, the top 10 countries and headline, " +
     "a ready sentence in the requested language that you may quote verbatim.",
@@ -255,10 +257,197 @@ const researchTrend = tool({
   execute: (input, { abortSignal }) => executeResearchTrend(input, abortSignal),
 });
 
+// ── research_country_detail ─────────────────────────────────────────────────
+
+export type ResearchCountryDetailToolResult = {
+  data_ref: string | null;
+  country: { iso2: string; name: string } | null;
+  country_papers: number | null;
+  rank: number | null;
+  countries_count: number | null;
+  share_of_known_percent: number | null;
+  top_fields: string[];
+  top_institutions: string[];
+  top_paper: { title: string; year: number | null; cited_by_count: number } | null;
+  headline: string | null;
+  no_data: boolean;
+  error: string | null;
+};
+
+export function buildDetailHeadline(data: ResearchCountryDetail, lang: Lang): string {
+  const h = getDictionary(lang).headline;
+  const name = countryName(data.query.country, lang);
+  if (data.no_data || data.rank === null) return h.detailNoData(name);
+  let text = h.detailLead(
+    name,
+    formatNumber(data.country_papers, lang),
+    data.rank,
+    formatNumber(data.countries_count, lang),
+    formatPercent(data.share_of_known, lang),
+  );
+  if (data.institutions[0]) text += h.detailTopInstitution(data.institutions[0].name);
+  return text;
+}
+
+export async function executeResearchCountryDetail(
+  input: { country: string; search_terms: string; from_year?: number; to_year?: number; open_access_only?: boolean; language?: Lang },
+  signal?: AbortSignal,
+): Promise<ResearchCountryDetailToolResult> {
+  const lang = input.language ?? DEFAULT_LANG;
+  try {
+    const data = await getCountryDetail(input, signal);
+    const iso2 = data.query.country;
+    return {
+      data_ref: encodeDetailRef(data.query),
+      country: { iso2, name: countryName(iso2, lang) },
+      country_papers: data.country_papers,
+      rank: data.rank,
+      countries_count: data.countries_count,
+      share_of_known_percent: Math.round(data.share_of_known * 1000) / 10,
+      top_fields: data.fields.map((f) => f.name),
+      top_institutions: data.institutions.map((i) => i.name),
+      top_paper: data.top_papers[0]
+        ? { title: data.top_papers[0].title, year: data.top_papers[0].year, cited_by_count: data.top_papers[0].cited_by_count }
+        : null,
+      headline: buildDetailHeadline(data, lang),
+      no_data: data.no_data,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      data_ref: null,
+      country: null,
+      country_papers: null,
+      rank: null,
+      countries_count: null,
+      share_of_known_percent: null,
+      top_fields: [],
+      top_institutions: [],
+      top_paper: null,
+      headline: null,
+      no_data: false,
+      error: errorMessage(error, "research_country_detail"),
+    };
+  }
+}
+
+const iso2Input = z.string().regex(/^[A-Za-z]{2}$/);
+
+const researchCountryDetail = tool({
+  description:
+    "Profile of ONE country's research on a topic in OpenAlex: its paper count, rank and share among countries, top fields, " +
+    "top institutions located in that country, the 5 most-cited papers and papers per year. Use it for 'tell me about " +
+    "<country>'s <topic> research', country details/profiles, and when the user clicked 'View details' on a map or ranking " +
+    "(the message context then carries country, search_terms, from_year, to_year and open_access_only: pass them unchanged). " +
+    SEARCH_TERMS_HELP +
+    "Returns data_ref (pass it unchanged to CountryDetail) and headline, a ready sentence you may quote verbatim.",
+  inputSchema: z.object({
+    country: iso2Input.describe('ISO 3166-1 alpha-2 code, e.g. "ID" for Indonesia, "CN" for China.'),
+    search_terms: searchTermsInput,
+    from_year: z.number().int().optional().describe(`First publication year (default ${DEFAULT_FROM_YEAR}).`),
+    to_year: z.number().int().optional().describe(`Last publication year (default ${DEFAULT_TO_YEAR}).`),
+    open_access_only: z.boolean().optional().describe("Only open-access papers (default false)."),
+    language: languageInput,
+  }),
+  execute: (input, { abortSignal }) => executeResearchCountryDetail(input, abortSignal),
+});
+
+// ── research_compare ────────────────────────────────────────────────────────
+
+export type ResearchCompareToolResult = {
+  data_ref: string | null;
+  countries: { iso2: string; name: string; total_papers: number; growth_percent: number | null; peak_year: number | null }[];
+  unknown_countries: string[];
+  from_year: number | null;
+  to_year: number | null;
+  incomplete_year: number | null;
+  headline: string | null;
+  no_data: boolean;
+  error: string | null;
+};
+
+export function buildCompareHeadline(data: ResearchCompare, lang: Lang): string {
+  const h = getDictionary(lang).headline;
+  if (data.no_data) return h.compareNoData;
+  const list = data.series.map((s) => `${countryName(s.country, lang)} ${formatNumber(s.total_papers, lang)}`);
+  let text = h.compareLead(list);
+  const best = data.series
+    .filter((s) => s.growth_percent !== null)
+    .sort((a, b) => (b.growth_percent ?? 0) - (a.growth_percent ?? 0))[0];
+  if (best && best.growth_percent !== null && best.growth_percent > 0) {
+    text += h.compareGrowth(countryName(best.country, lang), formatSignedPercent(best.growth_percent, lang));
+  }
+  return text;
+}
+
+export async function executeResearchCompare(
+  input: { countries: string[]; search_terms: string; from_year?: number; to_year?: number; open_access_only?: boolean; language?: Lang },
+  signal?: AbortSignal,
+): Promise<ResearchCompareToolResult> {
+  const lang = input.language ?? DEFAULT_LANG;
+  const requested = input.countries.map((c) => c.trim().toUpperCase());
+  const valid = [...new Set(requested.filter((c) => COUNTRIES[c]))];
+  const unknown = requested.filter((c) => !COUNTRIES[c]);
+  const empty = (error: string): ResearchCompareToolResult => ({
+    data_ref: null,
+    countries: [],
+    unknown_countries: unknown,
+    from_year: null,
+    to_year: null,
+    incomplete_year: null,
+    headline: null,
+    no_data: false,
+    error,
+  });
+  if (valid.length < 2) return empty("Need at least 2 known ISO 3166-1 alpha-2 country codes to compare.");
+  try {
+    const data = await getCompare({ ...input, countries: valid.slice(0, 4) }, signal);
+    return {
+      data_ref: encodeCompareRef(data.query),
+      countries: data.series.map((s) => ({
+        iso2: s.country,
+        name: countryName(s.country, lang),
+        total_papers: s.total_papers,
+        growth_percent: s.growth_percent,
+        peak_year: s.peak_year,
+      })),
+      unknown_countries: unknown,
+      from_year: data.query.from_year,
+      to_year: data.query.to_year,
+      incomplete_year: data.incomplete_year,
+      headline: buildCompareHeadline(data, lang),
+      no_data: data.no_data,
+      error: null,
+    };
+  } catch (error) {
+    return empty(errorMessage(error, "research_compare"));
+  }
+}
+
+const researchCompare = tool({
+  description:
+    "Compare 2–4 countries' research on a topic over time in OpenAlex (papers per year per country, growth over full " +
+    "years, peak year). Use it for 'compare A, B and C' questions. countries MUST be ISO 3166-1 alpha-2 codes " +
+    '(e.g. Indonesia "ID", Malaysia "MY", Vietnam "VN"). ' +
+    SEARCH_TERMS_HELP +
+    "Returns data_ref (pass it unchanged to CompareCountries), unknown_countries (codes that were dropped) and headline.",
+  inputSchema: z.object({
+    countries: z.array(iso2Input).min(2).max(4).describe("2–4 ISO alpha-2 codes, in the order the user named them."),
+    search_terms: searchTermsInput,
+    from_year: z.number().int().optional().describe(`First publication year (default ${currentYear() - 15}).`),
+    to_year: z.number().int().optional().describe(`Last publication year (default ${currentYear()}, incomplete).`),
+    open_access_only: z.boolean().optional().describe("Only open-access papers (default false)."),
+    language: languageInput,
+  }),
+  execute: (input, { abortSignal }) => executeResearchCompare(input, abortSignal),
+});
+
 /** Tools that run on our own server and work with any LLM provider. OpenAlex is the only data source. */
 export const ownTools = {
   research_by_country: researchByCountry,
   research_trend: researchTrend,
+  research_country_detail: researchCountryDetail,
+  research_compare: researchCompare,
 } as const;
 
 /** Gateway mode uses the same tools (no hosted search: OpenAlex is the only data source). */

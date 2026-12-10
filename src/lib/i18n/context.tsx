@@ -108,3 +108,14 @@ const fallbackI18n = buildI18n(DEFAULT_LANG);
 export function useI18n(): I18n {
   return useContext(I18nContext) ?? fallbackI18n;
 }
+
+/**
+ * Overrides the language for one subtree (a chart card) when the model passed an explicit lang prop:
+ * labels, numbers, dates and country names then follow the language of the user's question, while the
+ * rest of the UI keeps following the EN/ID toggle. Without lang it renders children unchanged.
+ */
+export function I18nOverride({ lang, children }: { lang?: Lang | null; children: ReactNode }) {
+  const value = useMemo(() => (lang && isLang(lang) ? buildI18n(lang) : null), [lang]);
+  if (!value) return <>{children}</>;
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}

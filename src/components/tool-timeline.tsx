@@ -9,14 +9,17 @@ import { useI18n, type I18n } from "@/lib/i18n/context";
 type ResearchInput = {
   search_terms?: unknown;
   country?: unknown;
+  countries?: unknown;
   from_year?: unknown;
   to_year?: unknown;
   open_access_only?: unknown;
 };
 
-type ResearchResult = { total_papers?: unknown; error?: unknown; from_year?: unknown; to_year?: unknown };
+type ResearchResult = { total_papers?: unknown; country_papers?: unknown; error?: unknown; from_year?: unknown; to_year?: unknown };
 
-const RESEARCH_TOOLS = new Set(["research_by_country", "research_trend"]);
+const RESEARCH_TOOLS = new Set(["research_by_country", "research_trend", "research_country_detail", "research_compare"]);
+/** Tools whose args name one country (shown as flag + name) or several. */
+const ONE_COUNTRY_TOOLS = new Set(["research_trend", "research_country_detail"]);
 
 /** The model's tool result JSON, or null. */
 function parseResult(activity: ToolActivity): ResearchResult | null {
@@ -36,8 +39,8 @@ function parseResult(activity: ToolActivity): ResearchResult | null {
 function describeArgs(activity: ToolActivity, result: ResearchResult | null, i18n: I18n): string {
   const input = activity.input;
   if (!input || typeof input !== "object") return "";
-  const { search_terms, country, from_year, to_year, open_access_only } = input as ResearchInput;
-  const isTrend = activity.toolName === "research_trend";
+  const { search_terms, country, countries, from_year, to_year, open_access_only } = input as ResearchInput;
+  const isTrend = ONE_COUNTRY_TOOLS.has(activity.toolName);
   const parts: string[] = [];
   if (typeof search_terms === "string" && search_terms.trim()) parts.push(`“${search_terms.trim()}”`);
   if (isTrend) {
@@ -46,6 +49,10 @@ function describeArgs(activity: ToolActivity, result: ResearchResult | null, i18
     } else if (activity.status === "complete") {
       parts.push(i18n.t.timeline.worldwide);
     }
+  }
+  if (activity.toolName === "research_compare" && Array.isArray(countries)) {
+    const codes = countries.filter((c): c is string => typeof c === "string" && /^[A-Za-z]{2}$/.test(c));
+    if (codes.length) parts.push(codes.map((c) => flagEmoji(c) + " " + i18n.country(c.toUpperCase())).join(" · "));
   }
   const from = typeof from_year === "number" ? from_year : typeof result?.from_year === "number" ? result.from_year : null;
   const to = typeof to_year === "number" ? to_year : typeof result?.to_year === "number" ? result.to_year : null;
@@ -74,9 +81,17 @@ function rowFor(activity: ToolActivity, i18n: I18n): { state: RowState; label: s
   if (result && typeof result.error === "string" && result.error) {
     return { state: "failed", label: t.timeline.unavailable, detail: args };
   }
+  const count = typeof result?.country_papers === "number" ? result.country_papers : result?.total_papers;
   const total =
-    result && typeof result.total_papers === "number" ? ` · ${t.timeline.papers(i18n.num(result.total_papers))}` : "";
-  const label = activity.toolName === "research_trend" ? t.timeline.doneTrend : t.timeline.done;
+    typeof count === "number" ? ` · ${t.timeline.papers(i18n.num(count))}` : "";
+  const label =
+    activity.toolName === "research_trend"
+      ? t.timeline.doneTrend
+      : activity.toolName === "research_country_detail"
+        ? t.timeline.doneDetail
+        : activity.toolName === "research_compare"
+          ? t.timeline.doneCompare
+          : t.timeline.done;
   return { state: "done", label, detail: `${args}${total}` };
 }
 

@@ -16,6 +16,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { CountryCount, ResearchByCountry } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
+import { detailActionPlan } from "./detail-action";
 import { useResearchData } from "./use-research-data";
 
 export type WorldMapViewProps = {
@@ -325,8 +326,16 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                 className="prd-button"
                 onClick={() =>
                   void triggerAction(
-                    t.chart.detailsRequest(selectedCountry.nameId, selectedCountry.iso2, topicText, yearText),
-                  )
+                  t.chart.detailsRequest(selectedCountry.nameId, selectedCountry.iso2, topicText, yearText),
+                  undefined,
+                  detailActionPlan({
+                    country: selectedCountry.iso2,
+                    search_terms: data.query.search_terms,
+                    from_year: data.query.from_year,
+                    to_year: data.query.to_year,
+                    open_access_only: data.query.open_access_only,
+                  }),
+                )
                 }
               >
                 {t.chart.details(selectedCountry.nameId)}

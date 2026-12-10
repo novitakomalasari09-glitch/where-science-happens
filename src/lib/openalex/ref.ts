@@ -1,5 +1,11 @@
 import {
+  compareParamsSchema,
+  detailParamsSchema,
   researchParamsSchema,
+  type CompareParams,
+  type CompareParamsInput,
+  type DetailParams,
+  type DetailParamsInput,
   trendParamsSchema,
   type ResearchParams,
   type ResearchParamsInput,
@@ -16,6 +22,8 @@ import {
  *   v2 (kind discriminator in slot 1):
  *     [2, "country", search_terms, from_year, to_year, oa 0|1, countries?]   WorldMap, RankingChart
  *     [2, "trend",   search_terms, from_year, to_year, oa 0|1, country?]     TrendChart
+ *     [2, "detail",  search_terms, from_year, to_year, oa 0|1, country]      CountryDetail
+ *     [2, "compare", search_terms, from_year, to_year, oa 0|1, countries[]]  CompareCountries
  *
  * Typical refs are 50-80 characters.
  */
@@ -23,9 +31,13 @@ const V1 = 1;
 const V2 = 2;
 const MAX_REF_LENGTH = 400;
 
-export type DataRefKind = "country" | "trend";
+export type DataRefKind = "country" | "trend" | "detail" | "compare";
 
-export type DecodedDataRef = { kind: "country"; params: ResearchParams } | { kind: "trend"; params: TrendParams };
+export type DecodedDataRef =
+  | { kind: "country"; params: ResearchParams }
+  | { kind: "trend"; params: TrendParams }
+  | { kind: "detail"; params: DetailParams }
+  | { kind: "compare"; params: CompareParams };
 
 export class InvalidDataRefError extends Error {
   constructor(message: string) {
@@ -48,6 +60,18 @@ export function encodeTrendRef(params: TrendParamsInput): string {
   const p = trendParamsSchema.parse(params);
   const base = [V2, "trend", p.search_terms, p.from_year, p.to_year, p.open_access_only ? 1 : 0];
   return pack(p.country ? [...base, p.country] : base);
+}
+
+/** data_ref for one country's detail card (CountryDetail). */
+export function encodeDetailRef(params: DetailParamsInput): string {
+  const p = detailParamsSchema.parse(params);
+  return pack([V2, "detail", p.search_terms, p.from_year, p.to_year, p.open_access_only ? 1 : 0, p.country]);
+}
+
+/** data_ref for a 2–4 country comparison over time (CompareCountries). */
+export function encodeCompareRef(params: CompareParamsInput): string {
+  const p = compareParamsSchema.parse(params);
+  return pack([V2, "compare", p.search_terms, p.from_year, p.to_year, p.open_access_only ? 1 : 0, p.countries]);
 }
 
 /** Decodes any ref (v1 or v2) into its kind and validated params. */
@@ -101,6 +125,16 @@ export function decodeAnyRef(ref: string): DecodedDataRef {
     if (!parsed.success) throw invalid(parsed.error.issues);
     return { kind, params: parsed.data };
   }
+  if (kind === "detail") {
+    const parsed = detailParamsSchema.safeParse({ search_terms, from_year, to_year, open_access_only: oa === 1, country: extra });
+    if (!parsed.success) throw invalid(parsed.error.issues);
+    return { kind, params: parsed.data };
+  }
+  if (kind === "compare") {
+    const parsed = compareParamsSchema.safeParse({ search_terms, from_year, to_year, open_access_only: oa === 1, countries: extra });
+    if (!parsed.success) throw invalid(parsed.error.issues);
+    return { kind, params: parsed.data };
+  }
   throw new InvalidDataRefError("Jenis data_ref tidak dikenal.");
 }
 
@@ -119,5 +153,19 @@ export function decodeTrendRef(ref: string): TrendParams {
   if (decoded.kind !== "trend") {
     throw new InvalidDataRefError("data_ref ini untuk data per negara, bukan untuk grafik tren.");
   }
+  return decoded.params;
+}
+
+/** Country-detail params from a ref; throws if the ref is of another kind. */
+export function decodeDetailRef(ref: string): DetailParams {
+  const decoded = decodeAnyRef(ref);
+  if (decoded.kind !== "detail") throw new InvalidDataRefError("data_ref ini bukan untuk detail negara.");
+  return decoded.params;
+}
+
+/** Compare params from a ref; throws if the ref is of another kind. */
+export function decodeCompareRef(ref: string): CompareParams {
+  const decoded = decodeAnyRef(ref);
+  if (decoded.kind !== "compare") throw new InvalidDataRefError("data_ref ini bukan untuk perbandingan negara.");
   return decoded.params;
 }

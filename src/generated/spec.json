@@ -210,16 +210,24 @@
       "description": "Sandboxed HTML page with inline JS, for games and canvas. No network except script CDNs. Fits its content unless height is set."
     },
     "WorldMap": {
-      "signature": "WorldMap(dataRef: string, title: string, topicLabel?: string)",
+      "signature": "WorldMap(dataRef: string, title: string, topicLabel?: string, lang?: \"en\" | \"id\")",
       "description": "Choropleth world map of paper counts per country. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref string returned by the research_by_country tool, copied exactly. title is a short title in the user's language. topicLabel is the topic in the user's language (used for follow-up questions)."
     },
     "RankingChart": {
-      "signature": "RankingChart(dataRef: string, title: string, topicLabel?: string)",
+      "signature": "RankingChart(dataRef: string, title: string, topicLabel?: string, lang?: \"en\" | \"id\")",
       "description": "Horizontal bar chart of the top 10 countries by paper count (who leads / ranking / most). Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_by_country, copied exactly (the same ref WorldMap takes). title is a short title in the user's language; topicLabel is the topic in the user's language."
     },
     "TrendChart": {
-      "signature": "TrendChart(dataRef: string, title: string, topicLabel?: string)",
+      "signature": "TrendChart(dataRef: string, title: string, topicLabel?: string, lang?: \"en\" | \"id\")",
       "description": "Line/area chart of papers per year for a topic (how it changed / trend / over time / growth), worldwide or for one country. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_trend, copied exactly (a research_by_country ref does not work here). title is a short title in the user's language; topicLabel is the topic in the user's language."
+    },
+    "CountryDetail": {
+      "signature": "CountryDetail(dataRef: string, title?: string, topicLabel?: string, lang?: \"en\" | \"id\")",
+      "description": "Country research profile card for one country and topic: paper count, rank and share among countries, top fields, top institutions in that country, the 5 most-cited papers (with links) and papers per year. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_country_detail, copied exactly."
+    },
+    "CompareCountries": {
+      "signature": "CompareCountries(dataRef: string, title?: string, topicLabel?: string, lang?: \"en\" | \"id\")",
+      "description": "Side-by-side comparison of 2–4 countries for a topic: a multi-line chart of papers per year and per-country totals, growth over full years and peak year. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_compare, copied exactly."
     }
   },
   "componentGroups": [
@@ -721,6 +729,12 @@
       },
       "TrendChart": {
         "$ref": "#/$defs/TrendChart"
+      },
+      "CountryDetail": {
+        "$ref": "#/$defs/CountryDetail"
+      },
+      "CompareCountries": {
+        "$ref": "#/$defs/CompareCountries"
       }
     },
     "required": [
@@ -778,7 +792,9 @@
       "HtmlView",
       "WorldMap",
       "RankingChart",
-      "TrendChart"
+      "TrendChart",
+      "CountryDetail",
+      "CompareCountries"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2478,6 +2494,13 @@
           },
           "topicLabel": {
             "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "id"
+            ]
           }
         },
         "required": [
@@ -2498,6 +2521,13 @@
           },
           "topicLabel": {
             "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "id"
+            ]
           }
         },
         "required": [
@@ -2518,6 +2548,13 @@
           },
           "topicLabel": {
             "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "id"
+            ]
           }
         },
         "required": [
@@ -2526,6 +2563,58 @@
         ],
         "additionalProperties": false,
         "description": "Line/area chart of papers per year for a topic (how it changed / trend / over time / growth), worldwide or for one country. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_trend, copied exactly (a research_by_country ref does not work here). title is a short title in the user's language; topicLabel is the topic in the user's language."
+      },
+      "CountryDetail": {
+        "type": "object",
+        "properties": {
+          "dataRef": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topicLabel": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "id"
+            ]
+          }
+        },
+        "required": [
+          "dataRef"
+        ],
+        "additionalProperties": false,
+        "description": "Country research profile card for one country and topic: paper count, rank and share among countries, top fields, top institutions in that country, the 5 most-cited papers (with links) and papers per year. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_country_detail, copied exactly."
+      },
+      "CompareCountries": {
+        "type": "object",
+        "properties": {
+          "dataRef": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topicLabel": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "id"
+            ]
+          }
+        },
+        "required": [
+          "dataRef"
+        ],
+        "additionalProperties": false,
+        "description": "Side-by-side comparison of 2–4 countries for a topic: a multi-line chart of papers per year and per-country totals, growth over full years and peak year. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_compare, copied exactly."
       }
     },
     "functions": {
@@ -4119,11 +4208,13 @@
     "bindings": true,
     "additionalRules": [
       "Reply in the language of the user's question (Indonesian or English). The UI language hint below is only a fallback when the question's language is unclear. Set the tools' language input to that same language (\"id\" or \"en\").",
-      "WHERE / which countries / map questions: call research_by_country, then render WorldMap(dataRef, title, topicLabel).",
-      "WHO LEADS / top / ranking / most questions: call research_by_country, then render RankingChart(dataRef, title, topicLabel).",
-      "HOW HAS X CHANGED / trend / over time / growth questions: call research_trend (pass country as ISO2 when the user names one country, e.g. \"ID\"), then render TrendChart(dataRef, title, topicLabel).",
-      "COMPARE questions (for now): call research_by_country and render RankingChart, plus one short Text line saying a side-by-side compare view is coming soon.",
-      "Always pass the exact data_ref from the matching tool result (research_trend refs only for TrendChart; research_by_country refs for WorldMap and RankingChart).",
+      "Always pass the last prop lang (\"id\" or \"en\") = the language of the user's question to WorldMap, RankingChart, TrendChart, CountryDetail and CompareCountries.",
+      "WHERE / which countries / map questions: call research_by_country, then render WorldMap(dataRef, title, topicLabel, lang).",
+      "WHO LEADS / top / ranking / most questions: call research_by_country, then render RankingChart(dataRef, title, topicLabel, lang).",
+      "HOW HAS X CHANGED / trend / over time / growth questions: call research_trend (pass country as ISO2 when the user names one country, e.g. \"ID\"), then render TrendChart(dataRef, title, topicLabel, lang).",
+      "TELL ME ABOUT <country> / country detail / profile questions, and 'View details' clicks: call research_country_detail with the country ISO2 code, then render CountryDetail(dataRef, title, topicLabel, lang). A 'View details' click carries a context with action show_country_detail, country, search_terms, from_year, to_year and open_access_only: pass those values unchanged.",
+      "COMPARE A, B (and C, D) questions: call research_compare with 2–4 ISO2 codes in the order the user named them, then render CompareCountries(dataRef, title, topicLabel, lang). If unknown_countries is not empty, say in one short line which ones were skipped.",
+      "Always pass the exact data_ref from the matching tool result: research_by_country refs for WorldMap and RankingChart, research_trend refs for TrendChart, research_country_detail refs for CountryDetail, research_compare refs for CompareCountries.",
       "Never type numbers yourself; the charts show them. Numbers in text may only be copied verbatim from the tool's headline.",
       "If the tool returns no_data or error, say so plainly; do not guess.",
       "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart.",
@@ -4148,9 +4239,11 @@
       "Answer a plain knowledge or safety question with Markdown text, adding a Quote only where it helps."
     ],
     "examples": [
-      "root = Col([title, intro, map])\ntitle = Title(\"Riset energi terbarukan per negara\")\nintro = Text(\"Negara dengan warna lebih gelap menerbitkan lebih banyak paper tentang energi terbarukan.\", \"sm\")\nmap = WorldMap(\"WzIsImNvdW50cnkiLCJyZW5ld2FibGUgZW5lcmd5IiwyMDIwLDIwMjUsMF0\", \"Paper energi terbarukan per negara, 2020-2025\", \"energi terbarukan\")",
-      "root = Col([title, intro, chart])\ntitle = Title(\"Who leads artificial intelligence research?\")\nintro = Text(\"United States leads with 80,903 papers, followed by China (77,413) and India (63,356).\", \"sm\")\nchart = RankingChart(\"WzIsImNvdW50cnkiLCJhcnRpZmljaWFsIGludGVsbGlnZW5jZSIsMjAyMCwyMDI1LDBd\", \"Top 10 countries in AI research, 2020-2025\", \"artificial intelligence\")",
-      "root = Col([title, intro, chart])\ntitle = Title(\"Tren riset perubahan iklim di Indonesia\")\nintro = Text(\"Di Indonesia, jumlah paper tentang topik ini naik 4.947% dari 2011 ke 2025 (100 → 5.047 paper per tahun).\", \"sm\")\nchart = TrendChart(\"WzIsInRyZW5kIiwiY2xpbWF0ZSBjaGFuZ2UiLDIwMTEsMjAyNiwwLCJJRCJd\", \"Paper perubahan iklim di Indonesia per tahun\", \"perubahan iklim\")",
+      "root = Col([title, intro, map])\ntitle = Title(\"Riset energi terbarukan per negara\")\nintro = Text(\"Negara dengan warna lebih gelap menerbitkan lebih banyak paper tentang energi terbarukan.\", \"sm\")\nmap = WorldMap(\"WzIsImNvdW50cnkiLCJyZW5ld2FibGUgZW5lcmd5IiwyMDIwLDIwMjUsMF0\", \"Paper energi terbarukan per negara, 2020-2025\", \"energi terbarukan\", \"id\")",
+      "root = Col([title, intro, chart])\ntitle = Title(\"Who leads artificial intelligence research?\")\nintro = Text(\"United States leads with 80,903 papers, followed by China (77,413) and India (63,356).\", \"sm\")\nchart = RankingChart(\"WzIsImNvdW50cnkiLCJhcnRpZmljaWFsIGludGVsbGlnZW5jZSIsMjAyMCwyMDI1LDBd\", \"Top 10 countries in AI research, 2020-2025\", \"artificial intelligence\", \"en\")",
+      "root = Col([title, intro, chart])\ntitle = Title(\"Tren riset perubahan iklim di Indonesia\")\nintro = Text(\"Di Indonesia, jumlah paper tentang topik ini naik 4.947% dari 2011 ke 2025 (100 → 5.047 paper per tahun).\", \"sm\")\nchart = TrendChart(\"WzIsInRyZW5kIiwiY2xpbWF0ZSBjaGFuZ2UiLDIwMTEsMjAyNiwwLCJJRCJd\", \"Paper perubahan iklim di Indonesia per tahun\", \"perubahan iklim\", \"id\")",
+      "root = Col([title, intro, card])\ntitle = Title(\"China's renewable energy research\")\nintro = Text(\"China has 51,535 papers on this topic, rank 1 of 196 countries (21% of papers with a known country).\", \"sm\")\ncard = CountryDetail(\"WzIsImRldGFpbCIsInJlbmV3YWJsZSBlbmVyZ3kiLDIwMjAsMjAyNSwwLCJDTiJd\", \"China · renewable energy, 2020-2025\", \"renewable energy\", \"en\")",
+      "root = Col([title, intro, chart])\ntitle = Title(\"Perbandingan riset malaria\")\nintro = Text(\"Jumlah paper dalam rentang: Indonesia 5.213, Malaysia 1.550, Vietnam 558.\", \"sm\")\nchart = CompareCountries(\"WzIsImNvbXBhcmUiLCJtYWxhcmlhIiwyMDExLDIwMjYsMCxbIklEIiwiTVkiLCJWTiJdXQ\", \"Riset malaria: Indonesia, Malaysia, Vietnam\", \"malaria\", \"id\")",
       "Example 1: A guest stepper that rescales a shopping list, with a checklist and a button that clears it:\n\nroot = Col([title, card])\ncard = Card([stepper, list, clear])\n$guests = 4\n$got = []\ntitle = Title(\"Pasta night for \" + @Plural($guests, \"guest\"), \"lg\")\nstepper = Row([IconButton(\"minus\", @Set($guests, @Clamp($guests - 1, 1, 20)), \"Fewer\"), Text($guests + \"\", \"lg\", null, \"semibold\"), IconButton(\"plus\", @Set($guests, @Clamp($guests + 1, 1, 20)), \"More\")], 3)\nlines = @Each(base, \"i\", {name: i.name, qty: @Round(i.qty * $guests / 4) + i.unit})\nlist = Col(@Each(lines, \"l\", Pressable([Row([Icon(@Includes($got, l.name) ? \"check-circle\" : \"circle\", \"sm\"), Text(l.qty + \" \" + l.name, \"sm\", null, null, false, @Includes($got, l.name))], 2)], @Set($got, @Toggle($got, l.name)), @Includes($got, l.name), 2)), 1)\nclear = Button(\"Clear ticks\", @Set($got, []), \"outline\", null, \"sm\", \"rotate-ccw\", @Count($got) == 0)\nbase = [{name: \"spaghetti\", qty: 400, unit: \" g\"}, {name: \"tomatoes\", qty: 6, unit: \"\"}, {name: \"parmesan\", qty: 80, unit: \" g\"}]",
       "Example 2: A composed trip answer: facts, day cards and a short form:\n\nroot = Col([title, intro, facts, Title(\"Day by day\", \"md\"), days, prefs])\n$pace = \"Relaxed\"\ntitle = Title(\"Three days in Lisbon\", \"xl\")\nintro = Text(\"Hills, tiled facades and the Tagus: start in **Alfama**, give a day to Belém, then take the train to Sintra.\")\nfacts = Row([Badge(\"Best in April to June\"), Badge(\"Tram 28\", \"info\"), Badge(\"About €120 a day\", \"success\")], 2, null, null, true)\ndays = Col(@Each(plan, \"d\", Card([Row([Badge(\"Day \" + d.day, \"info\"), Text(d.title, \"md\", null, \"semibold\")], 2), Text([Icon(\"map-pin\", \"sm\"), \" \" + d.place], \"sm\"), Text(d.text, \"sm\", \"muted\")], \"soft\")), 3)\nprefs = Card([Title(\"Make it yours\", \"sm\"), Form([RadioGroup($pace, [\"Relaxed\", \"Packed\"], \"Pace\", \"pills\"), Button(\"Plan my trip\", @ToAssistant(\"Tailor my Lisbon trip\"))])], \"soft\")\nplan = [{day: 1, title: \"Alfama\", place: \"São Jorge Castle\", text: \"Climb to the castle, then lunch on grilled sardines.\"}, {day: 2, title: \"Belém\", place: \"Jerónimos Monastery\", text: \"The monastery, the tower and pastéis de Belém.\"}, {day: 3, title: \"Sintra\", place: \"Pena Palace\", text: \"Train from Rossio; book the palace for 9 AM.\"}]",
       "Example 3: Step-by-step instructions with a drawing for each step, driven by $step:\n\nroot = Col([head, viewer, strip])\n$step = 0\nhead = Col([Title(\"Build a small bookcase\", \"xl\"), Text(\"Four steps and about 30 minutes. You need the Allen key from the box and a hammer.\", \"md\", \"muted\")], 2)\nsteps = [{title: \"Lay out the parts\", text: \"Two sides, the top, one shelf and the bottom. Tap the 12 wooden dowels into the holes on the sides.\"}, {title: \"Fix the boards to one side\", text: \"Push the top, shelf and bottom onto one side's dowels, then turn each cam lock clockwise until it pulls tight.\"}, {title: \"Add the other side\", text: \"Fit the second side onto the free dowels and tighten its cam locks the same way.\"}, {title: \"Nail on the back\", text: \"Lay it face down, check the corners are square, then nail the back panel about every 10 cm.\"}]\ns0 = Svg([Rect(16, 20, 22, 120, \"surface\", \"ink\", 2), Rect(48, 20, 22, 120, \"surface\", \"ink\", 2), Rect(100, 28, 120, 16, \"surface\", \"ink\", 2), Rect(100, 68, 120, 16, \"surface\", \"ink\", 2), Rect(100, 108, 120, 16, \"surface\", \"ink\", 2), Circle(27, 36, 3, \"chart1\"), Circle(27, 80, 3, \"chart1\"), Circle(27, 124, 3, \"chart1\"), SvgText(\"Sides\", 43, 154, 11, \"muted\", \"middle\"), SvgText(\"Top\", 160, 22, 11, \"muted\", \"middle\"), SvgText(\"Shelf\", 160, 62, 11, \"muted\", \"middle\"), SvgText(\"Bottom\", 160, 102, 11, \"muted\", \"middle\")], \"0 0 240 160\", \"The parts: two sides, a top, a shelf and a bottom\")\ns1 = Svg([Rect(40, 16, 18, 128, \"surface\", \"ink\", 2), Rect(58, 16, 130, 14, \"surface\", \"ink\", 2), Rect(58, 72, 130, 14, \"surface\", \"ink\", 2), Rect(58, 130, 130, 14, \"surface\", \"ink\", 2), Circle(68, 23, 4, \"info\"), Circle(68, 79, 4, \"info\"), Circle(68, 137, 4, \"info\"), Line(212, 79, 196, 79, \"info\", 2), Polygon(\"192,79 200,74 200,84\", \"info\"), SvgText(\"Cam lock\", 74, 104, 11, \"info\")], \"0 0 240 160\", \"Cam locks join the top, shelf and bottom to one side\")\ns2 = Svg([Rect(40, 16, 18, 128, \"surface\", \"ink\", 2), Rect(58, 16, 130, 14, \"surface\", \"ink\", 2), Rect(58, 72, 130, 14, \"surface\", \"ink\", 2), Rect(58, 130, 130, 14, \"surface\", \"ink\", 2), Rect(196, 16, 18, 128, \"surface\", \"info\", 2), Line(232, 80, 220, 80, \"info\", 2), Polygon(\"216,80 224,75 224,85\", \"info\")], \"0 0 240 160\", \"The second side slides onto the panels\")\ns3 = Svg([Rect(40, 16, 160, 128, \"#EFE9DF\", \"ink\", 2), Rect(40, 16, 160, 14, \"surface\", \"ink\", 2), Rect(40, 72, 160, 14, \"surface\", \"ink\", 2), Rect(40, 130, 160, 14, \"surface\", \"ink\", 2), Circle(48, 50, 2.5, \"ink\"), Circle(192, 50, 2.5, \"ink\"), Circle(48, 108, 2.5, \"ink\"), Circle(192, 108, 2.5, \"ink\"), SvgText(\"Back panel\", 120, 56, 11, \"muted\", \"middle\")], \"0 0 240 160\", \"The back panel nailed to the frame\")\ndrawings = [s0, s1, s2, s3]\nviewer = Card([Row([Badge(\"Step \" + ($step + 1) + \" of 4\", \"info\"), Spacer(), Caption(@Format(@Percent($step + 1, 4), \"percent\") + \" done\")], 2), Box([drawings[$step]], null, null, 3, \"surface\", \"lg\"), Title(steps[$step].title, \"md\"), Text(steps[$step].text, \"sm\"), Row([Button(\"Back\", @Set($step, @Clamp($step - 1, 0, 3)), \"outline\", null, null, \"arrow-left\", $step == 0), Spacer(), Button(\"Next step\", @Set($step, @Clamp($step + 1, 0, 3)), \"solid\", null, null, \"arrow-right\", $step == 3)], 2)], null, null, 4)\nstrip = Grid(@Each(@Range(0, 4), \"i\", Pressable([drawings[i], Caption((i + 1) + \". \" + steps[i].title)], @Set($step, i), i == $step, 2)), 4, 110, 2)"

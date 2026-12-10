@@ -1,6 +1,8 @@
 import { defineComponent } from "@openuidev/react-lang";
 import { z } from "zod";
 
+import { I18nOverride } from "@/lib/i18n/context";
+
 import { WorldMapView } from "./world-map-view";
 
 /**
@@ -20,6 +22,14 @@ export const WorldMap = defineComponent({
     dataRef: z.string().describe("data_ref from the research_by_country tool result, copied exactly"),
     title: z.string().describe("Short title in the user's language"),
     topicLabel: z.string().optional().describe("Topic in the user's language, e.g. \"renewable energy\" or \"energi terbarukan\""),
+    lang: z
+      .enum(["en", "id"])
+      .optional()
+      .describe("Language of the user's question (\"en\" or \"id\"): the card's labels, numbers and country names use it"),
   }),
-  component: ({ props }) => <WorldMapView dataRef={props.dataRef} title={props.title} topicLabel={props.topicLabel} />,
+  component: ({ props }) => (
+    <I18nOverride lang={props.lang}>
+      <WorldMapView dataRef={props.dataRef} title={props.title} topicLabel={props.topicLabel} />
+    </I18nOverride>
+  ),
 });

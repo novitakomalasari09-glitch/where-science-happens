@@ -24,7 +24,7 @@ type LoadState<T> =
  * The model only ever passes the ref, never numbers. Fetches once the program has finished
  * streaming, because a streamed string prop may still be partial.
  */
-export function useResearchData<T>(endpoint: "map" | "trend", dataRef: string | null | undefined): ResearchData<T> {
+export function useResearchData<T>(endpoint: "map" | "trend" | "detail" | "compare", dataRef: string | null | undefined): ResearchData<T> {
   const isStreaming = useIsStreaming();
   const ref = (dataRef ?? "").trim();
   const refValid = REF_PATTERN.test(ref);
