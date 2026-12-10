@@ -6,7 +6,7 @@ Peta Riset Dunia answers questions like *"Where is renewable energy research hap
 
 Built with [OpenUI](https://openui.com) for the **Burn The Chat** buildathon, **Application track**.
 
-> Made by Novita Komalasari & team.
+> Made by Novita Komalasari & Baiq Riyan Anggriani Putri.
 
 ![Welcome screen](docs/welcome-1440.png)
 
@@ -119,6 +119,6 @@ docs/                         screenshots used in this README
 
 ## Credits
 
-Made by **Novita Komalasari & team**. Research data from [OpenAlex](https://openalex.org) (CC0). Interface generated with [OpenUI](https://openui.com).
+Made by **Novita Komalasari & Baiq Riyan Anggriani Putri**. Research data from [OpenAlex](https://openalex.org) (CC0). Interface generated with [OpenUI](https://openui.com).
 
 For coding agents, see [AGENTS.md](AGENTS.md).
