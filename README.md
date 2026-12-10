@@ -8,6 +8,8 @@ Built with [OpenUI](https://openui.com) for the **Burn The Chat** buildathon, **
 
 > Made by Novita Komalasari & Baiq Riyan Anggriani Putri.
 
+**Live app: <https://peta-riset-dunia.vercel.app>**
+
 ![Welcome screen](docs/welcome-1440.png)
 
 ## The problem
