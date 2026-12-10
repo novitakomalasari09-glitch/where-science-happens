@@ -2,7 +2,7 @@
 
 import { useId, useMemo } from "react";
 
-import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniRing, MetaChips, StatChips } from "@/components/ui/chart-card";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
@@ -153,6 +153,7 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
               label: t.detail.stats.share,
               value: <CountUp value={data.share_of_known * 100} format={(v) => pct(v / 100)} />,
               hint: t.detail.stats.shareHint,
+              accessory: <MiniRing value={data.share_of_known} />,
             },
           ]}
         />

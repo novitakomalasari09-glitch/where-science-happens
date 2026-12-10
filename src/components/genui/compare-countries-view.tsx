@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips } from "@/components/ui/chart-card";
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniSpark, MetaChips } from "@/components/ui/chart-card";
 import { okabeIto } from "@/lib/design/tokens";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
@@ -208,6 +208,9 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
                   {flagEmoji(s.country)}
                 </span>
                 <span>{names[s.country]}</span>
+                <span className="prd-compare__spark" aria-hidden="true">
+                  <MiniSpark values={s.years.filter((y) => !y.incomplete).map((y) => y.count)} dash={STYLES[i % STYLES.length].dash} />
+                </span>
               </p>
               <dl className="prd-compare__facts">
                 <div>

@@ -3,7 +3,7 @@
 import { useId, useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniSpark, MetaChips, StatChips } from "@/components/ui/chart-card";
 import { flagEmoji } from "@/lib/geo/flag";
 import { useI18n } from "@/lib/i18n/context";
 import type { ResearchTrend } from "@/lib/openalex/types";
@@ -196,6 +196,7 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
               label: t.trend.stats.total,
               value: <CountUp value={data.total_papers} format={formatCount} />,
               hint: yearRange(query.from_year, query.to_year),
+              accessory: <MiniSpark values={data.years.filter((y) => !y.incomplete).map((y) => y.count)} />,
             },
             {
               label: t.trend.stats.growth,

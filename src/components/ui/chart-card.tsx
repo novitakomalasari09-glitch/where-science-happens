@@ -59,11 +59,18 @@ export type StatChipProps = {
   value: ReactNode;
   /** Short qualifier under the value, e.g. "dari 12.345 paper". */
   hint?: ReactNode;
+  /** Small decoration in the chip's top-right corner built from the same data (MiniSpark / MiniRing). Hidden in narrow cards. */
+  accessory?: ReactNode;
 };
 
-export function StatChip({ label, value, hint, index }: StatChipProps & { index?: number }) {
+export function StatChip({ label, value, hint, accessory, index }: StatChipProps & { index?: number }) {
   return (
     <div className="prd-stat prd-enter" style={index ? { ["--prd-enter-index" as string]: index } : undefined}>
+      {accessory && (
+        <span className="prd-stat__acc" aria-hidden="true">
+          {accessory}
+        </span>
+      )}
       <dt className="prd-stat__label">{label}</dt>
       <dd className="prd-stat__value prd-tabular">{value}</dd>
       {hint && <dd className="prd-stat__hint">{hint}</dd>}
@@ -148,5 +155,40 @@ export function ChartState({ tone = "empty", children }: { tone?: "empty" | "err
     <p className={`prd-state prd-state--${tone}`} role={tone === "error" ? "alert" : undefined}>
       {children}
     </p>
+  );
+}
+
+/**
+ * Tiny line chart for a stat chip or a country card: the line draws itself once, then rests.
+ * values are the real numbers behind the card; a dash pattern keeps series apart without colour.
+ */
+export function MiniSpark({ values, dash, width = 64, height = 24 }: { values: number[]; dash?: string; width?: number; height?: number }) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const pad = 3;
+  const pts = values.map((v, i) => [pad + (i / (values.length - 1)) * (width - pad * 2), height - pad - ((v - min) / span) * (height - pad * 2)] as const);
+  const d = pts.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join(" ");
+  const [lx, ly] = pts[pts.length - 1];
+  return (
+    <svg className="prd-minispark" viewBox={"0 0 " + width + " " + height} width={width} height={height} focusable="false">
+      <path className="prd-minispark__area" d={d + " L" + lx.toFixed(1) + " " + height + " L" + pts[0][0].toFixed(1) + " " + height + " Z"} />
+      <path className="prd-minispark__line" d={d} pathLength={100} strokeDasharray={dash} />
+      <circle className="prd-minispark__dot" cx={lx} cy={ly} r={2.4} />
+    </svg>
+  );
+}
+
+/** Tiny progress ring for a 0–1 share; the arc sweeps in once. */
+export function MiniRing({ value, size = 28 }: { value: number; size?: number }) {
+  const v = Math.max(0, Math.min(1, value));
+  const r = (size - 6) / 2;
+  const c = size / 2;
+  return (
+    <svg className="prd-miniring" viewBox={"0 0 " + size + " " + size} width={size} height={size} focusable="false">
+      <circle className="prd-miniring__track" cx={c} cy={c} r={r} />
+      <circle className="prd-miniring__arc" cx={c} cy={c} r={r} pathLength={100} strokeDasharray={(v * 100).toFixed(1) + " 100"} transform={"rotate(-90 " + c + " " + c + ")"} />
+    </svg>
   );
 }

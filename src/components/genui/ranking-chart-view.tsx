@@ -4,7 +4,7 @@ import { useTriggerAction } from "@openuidev/react-lang";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
-import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniRing, MetaChips, StatChips } from "@/components/ui/chart-card";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { colors, okabeIto } from "@/lib/design/tokens";
 import { flagEmoji } from "@/lib/geo/flag";
@@ -185,6 +185,7 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
               label: t.chart.stats.knownCountry,
               value: <CountUp value={data.known_share} format={pct} />,
               hint: t.chart.stats.knownHint(num(data.known_country_papers)),
+              accessory: <MiniRing value={data.known_share} />,
             },
             {
               label: t.chart.stats.countries,

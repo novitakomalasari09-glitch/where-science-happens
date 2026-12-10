@@ -7,7 +7,7 @@ import type { Feature, GeoJsonObject, Geometry } from "geojson";
 import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ComposableMap, Geographies, Geography, Graticule, ZoomableGroup } from "react-simple-maps";
 
-import { ChartCard, ChartSkeleton, ChartState, CountUp, MetaChips, StatChips } from "@/components/ui/chart-card";
+import { ChartCard, ChartSkeleton, ChartState, CountUp, MiniRing, MetaChips, StatChips } from "@/components/ui/chart-card";
 import { ArrowRightIcon, MinusIcon, PlusIcon, ResetIcon } from "@/components/ui/icons";
 import worldTopology from "@/data/countries-110m.json";
 import { NUMERIC_TO_ALPHA2, UNNUMBERED_SHAPES } from "@/lib/geo/countries";
@@ -200,6 +200,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
               label: t.chart.stats.knownCountry,
               value: <CountUp value={data.known_share} format={pct} />,
               hint: t.chart.stats.knownHint(num(data.known_country_papers)),
+              accessory: <MiniRing value={data.known_share} />,
             },
             {
               label: t.chart.stats.countries,

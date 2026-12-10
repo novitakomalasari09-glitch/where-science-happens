@@ -897,3 +897,232 @@
     transition: none;
   }
 }
+
+
+/* ═══ Livelier cards: per-view accent, mesh wash, richer stat chips, mini sparklines / rings ═══ */
+
+.prd-map-card { --view: var(--prd-indigo); --view-2: var(--prd-violet); }
+.prd-ranking-card { --view: var(--prd-amber); --view-2: #f97316; }
+.prd-trend-card { --view: var(--prd-teal); --view-2: #0ea5e9; }
+.prd-detail-card { --view: var(--prd-indigo); --view-2: var(--prd-teal); }
+.prd-compare-card { --view: var(--prd-rose); --view-2: var(--prd-violet); }
+
+.prd-card {
+  background:
+    radial-gradient(520px 220px at 100% 0%, color-mix(in srgb, var(--view, var(--prd-indigo)) 9%, transparent), transparent 70%),
+    radial-gradient(420px 200px at 0% 0%, color-mix(in srgb, var(--view-2, var(--prd-teal)) 6%, transparent), transparent 70%),
+    var(--prd-surface);
+}
+
+.prd-card::before {
+  background: linear-gradient(90deg, var(--view, var(--prd-indigo)), var(--view-2, var(--prd-teal)));
+  transform-origin: left center;
+  animation: prd-bar-in 0.9s var(--prd-ease-out) both;
+}
+
+@keyframes prd-bar-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.prd-card .prd-kicker--pill {
+  background: color-mix(in srgb, var(--view, var(--prd-indigo)) 11%, #fff);
+  color: color-mix(in srgb, var(--view, var(--prd-indigo)) 72%, #111836);
+}
+
+.prd-stat {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(90px 70px at 100% 0%, color-mix(in srgb, var(--stat-accent) 14%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--prd-surface) 0%, color-mix(in srgb, var(--stat-accent) 4%, var(--prd-surface-sunk)) 100%);
+  border-color: color-mix(in srgb, var(--stat-accent) 16%, var(--prd-border-subtle));
+  transition: translate 0.25s var(--prd-ease-out), box-shadow 0.25s ease, border-color 0.2s ease;
+}
+
+.prd-stat::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 0;
+  width: 26px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--stat-accent);
+  transform-origin: left center;
+  animation: prd-bar-in 0.8s var(--prd-ease-out) 0.25s both;
+}
+
+.prd-stat:hover {
+  translate: 0 -2px;
+  border-color: color-mix(in srgb, var(--stat-accent) 38%, transparent);
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--stat-accent) 70%, transparent), inset 0 1px 0 #fff;
+}
+
+.prd-stat__value {
+  font-size: 24px;
+}
+
+.prd-stat__acc {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  color: var(--stat-accent);
+  opacity: 0.95;
+}
+
+@container (max-width: 520px) {
+  .prd-stat__acc {
+    display: none;
+  }
+}
+
+.prd-minispark__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: prd-minispark-draw 1.1s var(--prd-ease-out) 0.3s forwards;
+}
+
+.prd-minispark__line[stroke-dasharray]:not([stroke-dasharray="100"]) {
+  stroke-dashoffset: 0;
+  animation: prd-fade-in 0.9s ease 0.3s both;
+}
+
+.prd-minispark__area {
+  fill: currentColor;
+  opacity: 0;
+  animation: prd-fade-in-soft 0.9s ease 0.9s forwards;
+}
+
+.prd-minispark__dot {
+  fill: currentColor;
+  opacity: 0;
+  animation: prd-fade-in 0.4s ease 1.2s forwards;
+}
+
+.prd-miniring__track {
+  fill: none;
+  stroke: color-mix(in srgb, currentColor 16%, transparent);
+  stroke-width: 4;
+}
+
+.prd-miniring__arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: prd-ring-in 1.1s var(--prd-ease-out) 0.3s backwards;
+}
+
+@keyframes prd-minispark-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes prd-ring-in {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+@keyframes prd-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes prd-fade-in-soft {
+  to {
+    opacity: 0.12;
+  }
+}
+
+/* Compare cards and detail panels: lift on hover, series-coloured wash, spark at the right. */
+.prd-compare__stat {
+  background:
+    radial-gradient(180px 90px at 100% 0%, color-mix(in srgb, var(--prd-series, var(--prd-accent)) 12%, transparent), transparent 75%),
+    var(--prd-surface);
+  transition: translate 0.25s var(--prd-ease-out), box-shadow 0.25s ease, border-color 0.2s ease;
+}
+
+.prd-compare__stat:hover {
+  translate: 0 -2px;
+  border-color: color-mix(in srgb, var(--prd-series, var(--prd-accent)) 40%, transparent);
+  box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--prd-series, var(--prd-accent)) 80%, transparent);
+}
+
+.prd-compare__spark {
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--prd-series, var(--prd-accent));
+}
+
+.prd-detail-section,
+.prd-paper {
+  transition: translate 0.25s var(--prd-ease-out), box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.prd-detail-section:hover {
+  translate: 0 -1px;
+  box-shadow: 0 10px 24px -18px rgba(17, 24, 54, 0.45);
+}
+
+.prd-paper:hover {
+  background: color-mix(in srgb, var(--prd-indigo) 4%, transparent);
+}
+
+.prd-callout {
+  background:
+    radial-gradient(260px 120px at 100% 0%, color-mix(in srgb, var(--view, var(--prd-indigo)) 10%, transparent), transparent 75%),
+    var(--prd-surface-sunk);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prd-card::before,
+  .prd-stat::after,
+  .prd-minispark__line,
+  .prd-minispark__area,
+  .prd-minispark__dot,
+  .prd-miniring__arc {
+    animation: none;
+  }
+
+  .prd-minispark__line {
+    stroke-dashoffset: 0;
+  }
+
+  .prd-minispark__area {
+    opacity: 0.12;
+  }
+
+  .prd-minispark__dot {
+    opacity: 1;
+  }
+
+  .prd-stat,
+  .prd-compare__stat,
+  .prd-detail-section,
+  .prd-paper {
+    transition: none;
+  }
+
+  .prd-stat:hover,
+  .prd-compare__stat:hover,
+  .prd-detail-section:hover {
+    translate: none;
+  }
+}
