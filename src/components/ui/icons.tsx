@@ -144,3 +144,13 @@ export function ExternalIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Tray with a down arrow: CSV download. */
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" />
+      <path d="M4.5 17.5v1.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5" />
+    </Icon>
+  );
+}

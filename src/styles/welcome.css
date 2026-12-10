@@ -942,3 +942,18 @@
     transform: translate(166px, 6px);
   }
 }
+
+
+/* Step 5: the idle float also stops on keyboard focus and press, and on touch screens (no hover),
+   so a card never moves under a finger or the focus ring. */
+.prd-starter:focus-visible,
+.prd-starter:focus-within,
+.prd-starter:active {
+  animation-play-state: paused;
+}
+
+@media (hover: none) {
+  .prd-starter {
+    animation: none;
+  }
+}

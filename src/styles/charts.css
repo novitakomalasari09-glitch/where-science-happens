@@ -692,3 +692,208 @@
   }
 }
 
+
+
+/* ── Step 5: filter chips, CSV button, refresh state, small-base tag ── */
+
+.prd-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--prd-surface-sunk);
+  border: 1px solid var(--prd-border-subtle);
+}
+
+.prd-filters__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.prd-filters__label {
+  margin-right: 4px;
+  font-size: var(--prd-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--prd-text-muted);
+}
+
+.prd-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--prd-radius-full);
+  border: 1px solid var(--prd-border);
+  background: var(--prd-surface);
+  color: var(--prd-text-secondary);
+  font: inherit;
+  font-size: var(--prd-text-xs);
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.prd-chip:hover {
+  border-color: var(--prd-border-strong);
+  color: var(--prd-text);
+}
+
+.prd-chip:active {
+  transform: scale(0.97);
+}
+
+.prd-chip[aria-pressed="true"] {
+  background: var(--prd-ink);
+  border-color: var(--prd-ink);
+  color: var(--prd-on-ink);
+}
+
+.prd-chip:focus-visible,
+.prd-csv:focus-visible {
+  outline: 2px solid var(--prd-indigo);
+  outline-offset: 2px;
+}
+
+.prd-chip--ghost {
+  background: transparent;
+  border-style: dashed;
+  color: var(--prd-indigo-text);
+}
+
+.prd-filters__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: var(--prd-text-xs);
+  color: var(--prd-text-muted);
+}
+
+.prd-filters__status:empty {
+  display: none;
+}
+
+.prd-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--prd-indigo-soft);
+  border-top-color: var(--prd-indigo);
+  animation: prd-spin 0.8s linear infinite;
+}
+
+@keyframes prd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.prd-card__body,
+.prd-card .prd-stats {
+  transition: opacity 0.2s ease;
+}
+
+.prd-card--refreshing .prd-card__body,
+.prd-card--refreshing .prd-stats {
+  opacity: 0.5;
+}
+
+.prd-csv {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: var(--prd-radius-full);
+  border: 1px solid var(--prd-border);
+  background: var(--prd-surface);
+  color: var(--prd-text-secondary);
+  font: inherit;
+  font-size: var(--prd-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.prd-csv .prd-icon {
+  font-size: 15px;
+}
+
+.prd-csv:hover {
+  border-color: color-mix(in srgb, var(--prd-indigo) 40%, transparent);
+  background: var(--prd-indigo-soft);
+  color: var(--prd-indigo-text);
+}
+
+.prd-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--prd-radius-full);
+  background: var(--prd-amber-soft);
+  color: var(--prd-amber-text);
+  font-size: var(--prd-text-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Narrow cards: one row per group (years, then access); a row that is still too wide scrolls
+   sideways inside the card, never the page. Group names stay available via aria-label. */
+@container (max-width: 560px) {
+  .prd-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .prd-filters__group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .prd-filters__group::-webkit-scrollbar {
+    display: none;
+  }
+
+  .prd-filters__label {
+    display: none;
+  }
+
+  .prd-chip {
+    min-height: 36px;
+    padding: 4px 11px;
+    flex: none;
+  }
+
+  .prd-filters > .prd-chip--ghost {
+    align-self: flex-start;
+  }
+
+  .prd-filters__status {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prd-spinner {
+    animation-duration: 2.4s;
+  }
+
+  .prd-chip,
+  .prd-csv,
+  .prd-card__body,
+  .prd-card .prd-stats {
+    transition: none;
+  }
+}

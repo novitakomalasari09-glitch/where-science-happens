@@ -11,6 +11,7 @@ import type { ResearchCompare } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
 import { useResearchData } from "./use-research-data";
+import { CsvButton, csvFilename, FilterBar, useCsvHeader, useRefFilters } from "./card-controls";
 
 export type CompareCountriesViewProps = {
   dataRef: string;
@@ -50,9 +51,16 @@ function Swatch({ i }: { i: number }) {
   );
 }
 
+/** Below this many papers in a country's first full year, its growth is flagged as "from a small base". */
+const SMALL_BASE = 50;
+
 export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCountriesViewProps) {
   const { t, num, compact, signedPct, country } = useI18n();
-  const loaded = useResearchData<ResearchCompare>("compare", dataRef);
+  const filters = useRefFilters(dataRef);
+  const csvHeader = useCsvHeader();
+  const loaded = useResearchData<ResearchCompare>("compare", filters.ref);
+  const refreshing = loaded.status === "ok" && !!loaded.refreshing;
+  const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const kicker = t.chart.kickerCompare;
   const cardTitle = title?.trim() || t.compare.defaultTitle;
@@ -76,7 +84,7 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
 
   if (loaded.status === "invalid" || loaded.status === "error") {
     return (
-      <ChartCard kicker={kicker} title={cardTitle}>
+      <ChartCard kicker={kicker} title={cardTitle} filters={filters.changed ? filterBar : undefined}>
         <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
       </ChartCard>
     );
@@ -107,11 +115,19 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
       ]}
     />
   );
+  // Countries whose growth starts from fewer than SMALL_BASE papers in the first full year.
+  const smallBase = new Set(
+    data.series
+      .filter((s) => s.growth_percent !== null && (s.years.find((y) => y.year === s.first_full_year)?.count ?? 0) < SMALL_BASE)
+      .map((s) => s.country),
+  );
+  const smallBaseNames = data.series.filter((s) => smallBase.has(s.country)).map((s) => country(s.country)).join(", ");
   const caption = (
     <ResearchCaption
       fetchedAt={data.fetched_at}
       sourceUrl={data.series[0]?.source_url ?? "https://openalex.org"}
       notes={[
+        smallBase.size ? t.dataNotes.smallBaseCompare(smallBaseNames) : null,
         t.chart.notes.multiCountry,
         t.chart.notes.recentIndexing,
         data.incomplete_year !== null ? t.chart.notes.incompleteYear(data.incomplete_year) : null,
@@ -121,7 +137,7 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
 
   if (data.no_data) {
     return (
-      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption}>
+      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption} filters={filterBar} refreshing={refreshing}>
         <ChartState>{t.compare.noData}</ChartState>
       </ChartCard>
     );
@@ -129,8 +145,53 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
 
   const names = Object.fromEntries(data.series.map((s) => [s.country, country(s.country)]));
 
+  const topicText = topicLabel?.trim() || query.search_terms;
+  const csvButton = (
+    <CsvButton
+      title={cardTitle}
+      build={() => ({
+        filename: csvFilename(topicText + "-" + data.series.map((s) => s.country).join("-"), "compare"),
+        rows: [
+          ...csvHeader({
+            view: t.csv.viewCompare,
+            title: cardTitle,
+            topic: topicText,
+            from: query.from_year,
+            to: query.to_year,
+            openAccess: query.open_access_only,
+            countries: data.series.map((s) => names[s.country] + " (" + s.country + ")").join("; "),
+            sourceUrls: data.series.map((s) => s.source_url),
+            fetchedAt: data.fetched_at,
+            notes: [
+              smallBase.size ? t.dataNotes.smallBaseCompare(smallBaseNames) : "",
+              data.incomplete_year !== null ? t.chart.notes.incompleteYear(data.incomplete_year) : "",
+            ].filter(Boolean),
+          }),
+          [t.csv.countryCode, t.csv.country, t.csv.totalPapers, t.csv.growthPct, t.csv.growthFrom, t.csv.growthTo, t.csv.peakYear],
+          ...data.series.map((s) => [s.country, names[s.country], s.total_papers, s.growth_percent, s.first_full_year, s.last_full_year, s.peak_year]),
+          [],
+          [t.csv.year, ...data.series.map((s) => s.country), t.csv.incomplete],
+          ...(data.series[0]?.years ?? []).map((y, idx) => [
+            y.year,
+            ...data.series.map((s) => s.years[idx]?.count ?? null),
+            y.incomplete ? t.csv.yes : "",
+          ]),
+        ],
+      })}
+    />
+  );
+
   return (
-    <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption} className="prd-compare-card">
+    <ChartCard
+      kicker={kicker}
+      title={cardTitle}
+      subtitle={subtitle}
+      caption={caption}
+      filters={filterBar}
+      refreshing={refreshing}
+      toolbar={csvButton}
+      className="prd-compare-card"
+    >
       <ul className="prd-compare__stats">
         {data.series.map((s, i) => {
           const g = s.growth_percent;
@@ -174,7 +235,10 @@ export function CompareCountriesView({ dataRef, title, topicLabel }: CompareCoun
                 </div>
               </dl>
               {s.first_full_year !== null && s.last_full_year !== null && (
-                <p className="prd-compare__hint">{t.compare.growthHint(data.query.from_year, data.query.to_year, s.first_full_year, s.last_full_year)}</p>
+                <p className="prd-compare__hint">
+                  {t.compare.growthHint(data.query.from_year, data.query.to_year, s.first_full_year, s.last_full_year)}
+                  {smallBase.has(s.country) && <span className="prd-tag">{t.dataNotes.smallBaseTag}</span>}
+                </p>
               )}
             </li>
           );

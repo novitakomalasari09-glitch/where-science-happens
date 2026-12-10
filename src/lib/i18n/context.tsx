@@ -2,8 +2,9 @@
 
 /**
  * UI language: a tiny external store (so non-React code, e.g. the chat request body, can read it)
- * plus a React hook. SSR and the first client render use English; right after hydration the store
- * switches to the saved choice (localStorage) or, failing that, navigator.language ("id…" -> Indonesian).
+ * plus a React hook. The choice is saved in a cookie (and localStorage), so the server renders the
+ * page in that language (see lib/i18n/server.ts) and there is no EN -> ID flash after hydration.
+ * Without a saved choice both sides use the browser language (Accept-Language / navigator.language).
  */
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
@@ -14,11 +15,23 @@ import { getDictionary, type Dictionary } from "./dictionary";
 import { DEFAULT_LANG, isLang, langFromLocale, LOCALES, type Lang } from "./languages";
 
 const STORAGE_KEY = "prd-lang";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function readCookie(): string | null {
+  const m = document.cookie.match(/(?:^|;\s*)prd-lang=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+function writeCookie(lang: Lang) {
+  document.cookie = `${STORAGE_KEY}=${lang}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`;
+}
 
 let current: Lang | null = null;
 const listeners = new Set<() => void>();
 
 function readInitial(): Lang {
+  const cookie = readCookie();
+  if (isLang(cookie)) return cookie;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (isLang(saved)) return saved;
@@ -36,6 +49,7 @@ export function getUiLanguage(): Lang {
 
 export function setUiLanguage(lang: Lang): void {
   current = lang;
+  writeCookie(lang);
   try {
     window.localStorage.setItem(STORAGE_KEY, lang);
   } catch {
@@ -90,13 +104,17 @@ function buildI18n(lang: Lang): I18n {
 
 const I18nContext = createContext<I18n | null>(null);
 
-/** Provides the UI language and keeps <html lang> in sync with it. */
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const lang = useSyncExternalStore(subscribe, getUiLanguage, () => DEFAULT_LANG);
+/**
+ * Provides the UI language and keeps <html lang> and the cookie in sync with it. initialLang is the
+ * language the server rendered (from the cookie or Accept-Language), used for hydration.
+ */
+export function LanguageProvider({ children, initialLang = DEFAULT_LANG }: { children: ReactNode; initialLang?: Lang }) {
+  const lang = useSyncExternalStore(subscribe, getUiLanguage, () => initialLang);
   const value = useMemo(() => buildI18n(lang), [lang]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    if (readCookie() !== lang) writeCookie(lang);
   }, [lang]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

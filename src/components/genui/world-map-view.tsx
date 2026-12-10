@@ -18,6 +18,7 @@ import type { CountryCount, ResearchByCountry } from "@/lib/openalex/types";
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
 import { detailActionPlan } from "./detail-action";
 import { useResearchData } from "./use-research-data";
+import { CsvButton, csvFilename, FilterBar, sharePct, useCsvHeader, useRefFilters } from "./card-controls";
 
 export type WorldMapViewProps = {
   dataRef: string;
@@ -55,7 +56,11 @@ const HOME_VIEW: View = { center: HOME_CENTER, zoom: 1 };
 export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) {
   const triggerAction = useTriggerAction();
   const { t, num, pct, compact, country } = useI18n();
-  const loaded = useResearchData<ResearchByCountry>("map", dataRef);
+  const filters = useRefFilters(dataRef);
+  const csvHeader = useCsvHeader();
+  const loaded = useResearchData<ResearchByCountry>("map", filters.ref);
+  const refreshing = loaded.status === "ok" && !!loaded.refreshing;
+  const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<{ iso2: string | null; name: string; x: number; y: number; flip: boolean } | null>(null);
   const [view, setView] = useState<View>(HOME_VIEW);
@@ -86,7 +91,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
 
   if (loaded.status === "invalid" || loaded.status === "error") {
     return (
-      <ChartCard kicker={KICKER} title={cardTitle}>
+      <ChartCard kicker={KICKER} title={cardTitle} filters={filters.changed ? filterBar : undefined}>
         <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
       </ChartCard>
     );
@@ -114,7 +119,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
 
   if (data.no_data) {
     return (
-      <ChartCard kicker={KICKER} title={cardTitle} subtitle={subtitle} caption={caption}>
+      <ChartCard kicker={KICKER} title={cardTitle} subtitle={subtitle} caption={caption} filters={filterBar} refreshing={refreshing}>
         <ChartState>{t.chart.noData}</ChartState>
       </ChartCard>
     );
@@ -141,12 +146,52 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
   const legendStops = Array.from({ length: 11 }, (_, i) => `${colorAt(i / 10)} ${i * 10}%`).join(", ");
   const isHome = view.zoom === 1 && view.center[0] === HOME_CENTER[0] && view.center[1] === HOME_CENTER[1];
 
+  const csvButton = (
+    <CsvButton
+      title={cardTitle}
+      build={() => ({
+        filename: csvFilename(topicText, "map"),
+        rows: [
+          ...csvHeader({
+            view: t.csv.viewMap,
+            title: cardTitle,
+            topic: topicText,
+            from: data.query.from_year,
+            to: data.query.to_year,
+            openAccess: data.query.open_access_only,
+            sourceUrls: [data.source_url],
+            fetchedAt: data.fetched_at,
+            notes: [t.chart.notes.countryCoverage, t.chart.notes.multiCountry],
+          }),
+          [t.csv.summary],
+          [t.csv.totalPapers, data.total_papers],
+          [t.csv.knownCountryPapers, data.known_country_papers],
+          [t.csv.knownSharePct, sharePct(data.known_share)],
+          [t.csv.countriesCount, data.countries.length],
+          [],
+          [t.csv.rank, t.csv.countryCode, t.csv.country, t.csv.papers, t.csv.sharePct],
+          ...model.ranked.map((c) => [
+            c.rank,
+            c.iso2,
+            c.nameId,
+            c.count,
+            sharePct(data.known_country_papers > 0 ? c.count / data.known_country_papers : 0),
+          ]),
+        ],
+      })}
+    />
+  );
+
   return (
     <ChartCard
       kicker={KICKER}
       title={cardTitle}
       subtitle={subtitle}
       caption={caption}
+      filters={filterBar}
+      refreshing={refreshing}
+      toolbar={csvButton}
+      className="prd-map-card"
       stats={
         <StatChips
           items={[

@@ -24,15 +24,20 @@ export type ChartCardProps = {
   toolbar?: ReactNode;
   /** Usually a <ChartCaption>: source line and fine print. */
   caption?: ReactNode;
+  /** Filter chips row under the header (see genui/card-controls.tsx). */
+  filters?: ReactNode;
+  /** New data for a filter change is loading; the current numbers stay visible, dimmed. */
+  refreshing?: boolean;
   /** Marks the card busy for assistive tech while data loads. */
   busy?: boolean;
   className?: string;
   children?: ReactNode;
 };
 
-export function ChartCard({ kicker, title, subtitle, stats, toolbar, caption, busy, className, children }: ChartCardProps) {
+export function ChartCard({ kicker, title, subtitle, stats, toolbar, caption, filters, refreshing, busy, className, children }: ChartCardProps) {
+  const classes = ["prd-card", "prd-enter", refreshing ? "prd-card--refreshing" : "", className ?? ""].filter(Boolean).join(" ");
   return (
-    <article className={className ? `prd-card prd-enter ${className}` : "prd-card prd-enter"} aria-busy={busy || undefined}>
+    <article className={classes} aria-busy={busy || refreshing || undefined}>
       <header className="prd-card__header">
         <div className="prd-card__heading">
           {kicker && <p className="prd-kicker prd-kicker--pill">{kicker}</p>}
@@ -41,6 +46,7 @@ export function ChartCard({ kicker, title, subtitle, stats, toolbar, caption, bu
         </div>
         {toolbar && <div className="prd-card__toolbar">{toolbar}</div>}
       </header>
+      {filters}
       {stats}
       <div className="prd-card__body">{children}</div>
       {caption}

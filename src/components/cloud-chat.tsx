@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 
 import { AppWordmark } from "@/components/app-wordmark";
 import { LanguageToggle } from "@/components/language-toggle";
@@ -8,6 +8,7 @@ import { ToolTimeline } from "@/components/tool-timeline";
 import { WelcomeHero } from "@/components/welcome-hero";
 import { intelligentLightTheme, openuiLightTheme } from "@/lib/design/tokens";
 import { getUiLanguage, LanguageProvider, useI18n } from "@/lib/i18n/context";
+import type { Lang } from "@/lib/i18n/languages";
 import { library } from "@/lib/library";
 import { DEFAULT_MODEL } from "@/lib/models";
 import { APP_LOGO } from "@/lib/starters";
@@ -49,8 +50,62 @@ const llm = fetchLLM({
  * Gateway mode keeps threads in OpenUI Cloud storage; direct mode (Nebius etc.) keeps them in memory.
  * The two are separate components because the storage hook can only be called in one of them.
  */
-export default function CloudChat({ direct = false }: { direct?: boolean }) {
-  return <LanguageProvider>{direct ? <Chat /> : <GatewayChat />}</LanguageProvider>;
+export default function CloudChat({ direct = false, initialLang }: { direct?: boolean; initialLang?: Lang }) {
+  return <LanguageProvider initialLang={initialLang}>{direct ? <Chat /> : <GatewayChat />}</LanguageProvider>;
+}
+
+const TRANSLATED_ATTRS = ["aria-label", "placeholder", "title"] as const;
+
+/**
+ * OpenUI's chat chrome (New Chat, Threads, rename/delete dialogs…) has hard-coded English labels and
+ * no locale prop. In Indonesian mode this swaps those exact strings (text and aria-label / placeholder /
+ * title) for t.chrome entries, and puts the originals back when switching to English. Only exact,
+ * whole-string matches outside our chart cards are touched, so answers and data are never altered.
+ */
+function useChromeTranslation(lang: Lang, dict: Record<string, string>) {
+  useEffect(() => {
+    if (lang === "en") return;
+    const changedText: { node: Text; from: string; to: string }[] = [];
+    const changedAttr: { el: Element; attr: string; from: string; to: string }[] = [];
+    const skip = (el: Element | null) => !el || !!el.closest(".prd-card, .prd-hero, [contenteditable]");
+
+    const pass = () => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const node = n as Text;
+        const raw = node.nodeValue ?? "";
+        const key = raw.trim();
+        const to = key && Object.hasOwn(dict, key) ? dict[key] : undefined;
+        if (!to || to === key || skip(node.parentElement)) continue;
+        const next = raw.replace(key, to);
+        changedText.push({ node, from: raw, to: next });
+        node.nodeValue = next;
+      }
+      for (const attr of TRANSLATED_ATTRS) {
+        document.body.querySelectorAll(`[${attr}]`).forEach((el) => {
+          const v = el.getAttribute(attr) ?? "";
+          const to = Object.hasOwn(dict, v) ? dict[v] : undefined;
+          if (!to || to === v || skip(el)) return;
+          changedAttr.push({ el, attr, from: v, to });
+          el.setAttribute(attr, to);
+        });
+      }
+    };
+
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), pass()));
+    };
+    pass();
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...TRANSLATED_ATTRS] });
+    return () => {
+      mo.disconnect();
+      cancelAnimationFrame(frame);
+      for (const c of changedText) if (c.node.isConnected && c.node.nodeValue === c.to) c.node.nodeValue = c.from;
+      for (const c of changedAttr) if (c.el.isConnected && c.el.getAttribute(c.attr) === c.to) c.el.setAttribute(c.attr, c.from);
+    };
+  }, [lang, dict]);
 }
 
 function GatewayChat() {
@@ -63,7 +118,8 @@ function GatewayChat() {
 }
 
 function Chat({ storage }: { storage?: ChatStorage }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  useChromeTranslation(lang, t.chrome);
   // The library's "working" loader label is replaced in CSS (chrome.css) with this string.
   const style = { "--prd-preparing-label": JSON.stringify(t.chat.preparing) } as CSSProperties;
   return (

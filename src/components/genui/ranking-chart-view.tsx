@@ -14,6 +14,7 @@ import type { ResearchByCountry } from "@/lib/openalex/types";
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
 import { detailActionPlan } from "./detail-action";
 import { useResearchData } from "./use-research-data";
+import { CsvButton, csvFilename, FilterBar, sharePct, useCsvHeader, useRefFilters } from "./card-controls";
 
 export type RankingChartViewProps = {
   dataRef: string;
@@ -44,7 +45,11 @@ type ShapeProps = { x?: number; y?: number; width?: number; height?: number; pay
 export function RankingChartView({ dataRef, title, topicLabel }: RankingChartViewProps) {
   const triggerAction = useTriggerAction();
   const { t, num, pct, compact, country } = useI18n();
-  const loaded = useResearchData<ResearchByCountry>("map", dataRef);
+  const filters = useRefFilters(dataRef);
+  const csvHeader = useCsvHeader();
+  const loaded = useResearchData<ResearchByCountry>("map", filters.ref);
+  const refreshing = loaded.status === "ok" && !!loaded.refreshing;
+  const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -65,7 +70,7 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
 
   if (loaded.status === "invalid" || loaded.status === "error") {
     return (
-      <ChartCard kicker={kicker} title={cardTitle}>
+      <ChartCard kicker={kicker} title={cardTitle} filters={filters.changed ? filterBar : undefined}>
         <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
       </ChartCard>
     );
@@ -104,7 +109,7 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
 
   if (data.no_data || rows.length === 0) {
     return (
-      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption}>
+      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption} filters={filterBar} refreshing={refreshing}>
         <ChartState>{t.chart.noData}</ChartState>
       </ChartCard>
     );
@@ -132,12 +137,45 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
     <rect x={x} y={barY(y, height)} width={width} height={BAR_H} rx={2} fill={TRACK_FILL} />
   );
 
+  const csvButton = (
+    <CsvButton
+      title={cardTitle}
+      build={() => ({
+        filename: csvFilename(topicText, "ranking"),
+        rows: [
+          ...csvHeader({
+            view: t.csv.viewRanking,
+            title: cardTitle,
+            topic: topicText,
+            from: data.query.from_year,
+            to: data.query.to_year,
+            openAccess: data.query.open_access_only,
+            sourceUrls: [data.source_url],
+            fetchedAt: data.fetched_at,
+            notes: [t.chart.notes.countryCoverage, t.chart.notes.multiCountry],
+          }),
+          [t.csv.summary],
+          [t.csv.totalPapers, data.total_papers],
+          [t.csv.knownCountryPapers, data.known_country_papers],
+          [t.csv.knownSharePct, sharePct(data.known_share)],
+          [t.csv.countriesCount, data.countries.length],
+          [],
+          [t.csv.rank, t.csv.countryCode, t.csv.country, t.csv.papers, t.csv.sharePct],
+          ...rows.map((r) => [r.rank, r.iso2, r.name, r.count, sharePct(r.share)]),
+        ],
+      })}
+    />
+  );
+
   return (
     <ChartCard
       kicker={kicker}
       title={cardTitle}
       subtitle={subtitle}
       caption={caption}
+      filters={filterBar}
+      refreshing={refreshing}
+      toolbar={csvButton}
       className="prd-ranking-card"
       stats={
         <StatChips

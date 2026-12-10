@@ -65,12 +65,12 @@ export default async function DevChartsPage(props: {
 
   const s = (text: string) => JSON.stringify(text); // OpenUI Lang strings use JSON escaping
   const parts: { id: string; line: string }[] = [
-    { id: "ranking", line: `ranking = RankingChart(${s(countryRef)}, ${s(`Who leads ${q} research?`)}, ${s(q)})` },
+    { id: "ranking", line: `ranking = RankingChart(${s(countryRef)}, ${s(`Who leads ${q} research?`)}, ${s(q)}${langArg ? ", " + s(langArg) : ""})` },
     {
       id: "trend",
-      line: `trend = TrendChart(${s(trendRef)}, ${s(`${trendQ} research over time`)}, ${s(trendQ)})`,
+      line: `trend = TrendChart(${s(trendRef)}, ${s(`${trendQ} research over time`)}, ${s(trendQ)}${langArg ? ", " + s(langArg) : ""})`,
     },
-    { id: "map", line: `map = WorldMap(${s(countryRef)}, ${s(`Where ${q} research happens`)}, ${s(q)})` },
+    { id: "map", line: `map = WorldMap(${s(countryRef)}, ${s(`Where ${q} research happens`)}, ${s(q)}${langArg ? ", " + s(langArg) : ""})` },
     {
       id: "detail",
       line: `detail = CountryDetail(${s(detailRef)}, null, ${s(detailQ)}${langArg ? ", " + s(langArg) : ""})`,

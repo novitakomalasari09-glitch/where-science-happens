@@ -10,6 +10,7 @@ import type { ResearchTrend } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
 import { useResearchData } from "./use-research-data";
+import { CsvButton, csvFilename, FilterBar, useCsvHeader, useRefFilters } from "./card-controls";
 
 export type TrendChartViewProps = {
   dataRef: string;
@@ -29,11 +30,18 @@ type Point = {
   partial: number | null;
 };
 
+/** Below this many papers in the first full year, growth is flagged as "from a small base". */
+const SMALL_BASE = 50;
+
 type DotProps = { cx?: number; cy?: number; payload?: Point };
 
 export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewProps) {
   const { t, num, compact, signedPct, country } = useI18n();
-  const loaded = useResearchData<ResearchTrend>("trend", dataRef);
+  const filters = useRefFilters(dataRef);
+  const csvHeader = useCsvHeader();
+  const loaded = useResearchData<ResearchTrend>("trend", filters.ref);
+  const refreshing = loaded.status === "ok" && !!loaded.refreshing;
+  const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const gradientId = `prd-trend-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -54,7 +62,7 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
 
   if (loaded.status === "invalid" || loaded.status === "error") {
     return (
-      <ChartCard kicker={kicker} title={cardTitle}>
+      <ChartCard kicker={kicker} title={cardTitle} filters={filters.changed ? filterBar : undefined}>
         <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
       </ChartCard>
     );
@@ -89,11 +97,15 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
       ]}
     />
   );
+  // Small base: a big percentage from a tiny first year is mostly noise, so say so.
+  const smallBase =
+    data.growth_percent !== null && data.first_full_year !== null && data.first_full_year_count !== null && data.first_full_year_count < SMALL_BASE;
   const caption = (
     <ResearchCaption
       fetchedAt={data.fetched_at}
       sourceUrl={data.source_url}
       notes={[
+        smallBase ? t.dataNotes.smallBase(data.first_full_year as number, num(data.first_full_year_count as number)) : null,
         t.chart.notes.recentIndexing,
         data.incomplete_year !== null ? t.chart.notes.incompleteYear(data.incomplete_year) : null,
       ]}
@@ -102,7 +114,7 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
 
   if (data.no_data) {
     return (
-      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption}>
+      <ChartCard kicker={kicker} title={cardTitle} subtitle={subtitle} caption={caption} filters={filterBar} refreshing={refreshing}>
         <ChartState>{t.chart.noData}</ChartState>
       </ChartCard>
     );
@@ -131,12 +143,51 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
     );
   };
 
+  const placeText = query.country ? country(query.country) : t.chart.worldwide;
+  const csvButton = (
+    <CsvButton
+      title={cardTitle}
+      build={() => ({
+        filename: csvFilename(topicText + (query.country ? "-" + query.country : ""), "trend"),
+        rows: [
+          ...csvHeader({
+            view: t.csv.viewTrend,
+            title: cardTitle,
+            topic: topicText,
+            from: query.from_year,
+            to: query.to_year,
+            openAccess: query.open_access_only,
+            countries: placeText,
+            sourceUrls: [data.source_url],
+            fetchedAt: data.fetched_at,
+            notes: [
+              smallBase ? t.dataNotes.smallBase(data.first_full_year as number, String(data.first_full_year_count)) : "",
+              data.incomplete_year !== null ? t.chart.notes.incompleteYear(data.incomplete_year) : "",
+            ].filter(Boolean),
+          }),
+          [t.csv.summary],
+          [t.csv.totalPapers, data.total_papers],
+          [t.csv.growthPct, data.growth_percent],
+          [t.csv.growthFrom, data.first_full_year],
+          [t.csv.growthTo, data.last_full_year],
+          [t.csv.peakYear, data.peak_year],
+          [],
+          [t.csv.year, t.csv.papers, t.csv.incomplete],
+          ...data.years.map((y) => [y.year, y.count, y.incomplete ? t.csv.yes : ""]),
+        ],
+      })}
+    />
+  );
+
   return (
     <ChartCard
       kicker={kicker}
       title={cardTitle}
       subtitle={subtitle}
       caption={caption}
+      filters={filterBar}
+      refreshing={refreshing}
+      toolbar={csvButton}
       className="prd-trend-card"
       stats={
         <StatChips
@@ -160,7 +211,7 @@ export function TrendChartView({ dataRef, title, topicLabel }: TrendChartViewPro
                 ),
               hint:
                 data.first_full_year !== null && data.last_full_year !== null
-                  ? t.trend.stats.growthHint(data.first_full_year, data.last_full_year)
+                  ? t.trend.stats.growthHint(data.first_full_year, data.last_full_year) + (smallBase ? " · " + t.dataNotes.smallBaseTag : "")
                   : undefined,
             },
             {

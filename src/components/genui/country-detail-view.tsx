@@ -10,6 +10,7 @@ import type { NamedCount, ResearchCountryDetail, YearCount } from "@/lib/openale
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
 import { useResearchData } from "./use-research-data";
+import { CsvButton, csvFilename, FilterBar, sharePct, useCsvHeader, useRefFilters } from "./card-controls";
 
 export type CountryDetailViewProps = {
   dataRef: string;
@@ -19,14 +20,18 @@ export type CountryDetailViewProps = {
 
 export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailViewProps) {
   const { t, num, pct, country } = useI18n();
-  const loaded = useResearchData<ResearchCountryDetail>("detail", dataRef);
+  const filters = useRefFilters(dataRef);
+  const csvHeader = useCsvHeader();
+  const loaded = useResearchData<ResearchCountryDetail>("detail", filters.ref);
+  const refreshing = loaded.status === "ok" && !!loaded.refreshing;
+  const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const kicker = t.chart.kickerDetail;
   const fallbackTitle = title?.trim() || t.detail.defaultTitle;
 
   if (loaded.status === "invalid" || loaded.status === "error") {
     return (
-      <ChartCard kicker={kicker} title={fallbackTitle}>
+      <ChartCard kicker={kicker} title={fallbackTitle} filters={filters.changed ? filterBar : undefined}>
         <ResearchError code={loaded.status === "invalid" ? "invalid_ref" : loaded.code} />
       </ChartCard>
     );
@@ -77,11 +82,53 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
 
   if (data.no_data) {
     return (
-      <ChartCard kicker={kicker} title={heading} subtitle={subtitle} caption={caption} className="prd-detail-card">
+      <ChartCard kicker={kicker} title={heading} subtitle={subtitle} caption={caption} filters={filterBar} refreshing={refreshing} className="prd-detail-card">
         <ChartState>{t.detail.noData(name)}</ChartState>
       </ChartCard>
     );
   }
+
+  const topicText = topicLabel?.trim() || query.search_terms;
+  const csvTitle = title?.trim() || name;
+  const csvButton = (
+    <CsvButton
+      title={csvTitle}
+      build={() => ({
+        filename: csvFilename(topicText + "-" + query.country, "detail"),
+        rows: [
+          ...csvHeader({
+            view: t.csv.viewDetail,
+            title: csvTitle,
+            topic: topicText,
+            from: query.from_year,
+            to: query.to_year,
+            openAccess: query.open_access_only,
+            countries: name + " (" + query.country + ")",
+            sourceUrls: [data.source_url],
+            fetchedAt: data.fetched_at,
+            notes: [t.chart.notes.multiCountry, t.chart.notes.affiliations, t.chart.notes.institutionsInCountry, t.chart.notes.citations],
+          }),
+          [t.csv.summary],
+          [t.csv.papers, data.country_papers],
+          [t.csv.rank, data.rank],
+          [t.csv.countriesCount, data.countries_count],
+          [t.csv.sharePct, sharePct(data.share_of_known)],
+          [],
+          [t.csv.field, t.csv.papers],
+          ...data.fields.map((f) => [f.name, f.count]),
+          [],
+          [t.csv.institution, t.csv.papers],
+          ...data.institutions.map((f) => [f.name, f.count]),
+          [],
+          [t.csv.year, t.csv.papers, t.csv.incomplete],
+          ...data.sparkline.map((y) => [y.year, y.count, y.incomplete ? t.csv.yes : ""]),
+          [],
+          [t.csv.rank, t.csv.paperTitle, t.csv.year, t.csv.citations, t.csv.venue, t.csv.link],
+          ...data.top_papers.map((p, i) => [i + 1, p.title, p.year, p.cited_by_count, p.venue, p.doi ?? p.url]),
+        ],
+      })}
+    />
+  );
 
   return (
     <ChartCard
@@ -89,6 +136,9 @@ export function CountryDetailView({ dataRef, title, topicLabel }: CountryDetailV
       title={heading}
       subtitle={subtitle}
       caption={caption}
+      filters={filterBar}
+      refreshing={refreshing}
+      toolbar={csvButton}
       className="prd-detail-card"
       stats={
         <StatChips
