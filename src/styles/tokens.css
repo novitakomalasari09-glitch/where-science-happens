@@ -1,5 +1,5 @@
 /*
- * Peta Riset Dunia design tokens: the single source for colour, type, radius, spacing and
+ * Where Science Happens design tokens: the single source for colour, type, radius, spacing and
  * shadow. JS mirrors live in src/lib/design/tokens.ts (keep the two in sync); the OpenUI
  * themes (AgentInterface + intelligent-ui ThemeProvider) read these variables through it.
  *

@@ -16,7 +16,7 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15_000;
 const MAX_RETRY_WAIT_MS = 3_000;
 const MAX_CACHE_ENTRIES = 300;
-const USER_AGENT = "peta-riset-dunia/0.1 (+https://openalex.org)";
+const USER_AGENT = "where-science-happens/0.1 (+https://openalex.org)";
 
 export type OpenAlexErrorKind = "timeout" | "rate_limited" | "http" | "network" | "invalid_response";
 

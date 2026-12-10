@@ -20,7 +20,7 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Peta Riset Dunia · World Research Map",
+  title: "Where Science Happens · World Research Map",
   description:
     "Ask where, who leads and how research on any topic has changed: answers come as interactive maps and charts built from OpenAlex open data. In English and Bahasa Indonesia.",
 };

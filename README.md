@@ -1,14 +1,14 @@
-# Peta Riset Dunia (World Research Map)
+# Where Science Happens
 
 **Ask where the world does research. Get a map, not a wall of text.**
 
-Peta Riset Dunia answers questions like *"Where is renewable energy research happening?"*, *"Siapa yang memimpin riset kecerdasan buatan?"* or *"Compare malaria research in Indonesia, Malaysia and Vietnam"* with interactive maps, rankings, trend charts, country profiles and comparisons. Every number comes from [OpenAlex](https://openalex.org) open data. It works in English and Bahasa Indonesia.
+Where Science Happens answers questions like *"Where is renewable energy research happening?"*, *"Siapa yang memimpin riset kecerdasan buatan?"* or *"Compare malaria research in Indonesia, Malaysia and Vietnam"* with interactive maps, rankings, trend charts, country profiles and comparisons. Every number comes from [OpenAlex](https://openalex.org) open data. It works in English and Bahasa Indonesia.
 
 Built with [OpenUI](https://openui.com) for the **Burn The Chat** buildathon, **Application track**.
 
 > Made by Novita Komalasari & Baiq Riyan Anggriani Putri.
 
-**Live app: <https://peta-riset-dunia.vercel.app>**
+**Live app: <https://where-science-happens.vercel.app>**
 
 ![Welcome screen](docs/welcome-1440.png)
 
@@ -87,8 +87,8 @@ On every card:
 Needs Node.js 20 or newer.
 
 ```bash
-git clone https://github.com/novitakomalasari09-glitch/peta-riset-dunia.git
-cd peta-riset-dunia
+git clone https://github.com/novitakomalasari09-glitch/where-science-happens.git
+cd where-science-happens
 npm install
 cp .env.example .env     # then open .env and add your keys
 npm run dev              # open http://localhost:3000

@@ -17,8 +17,8 @@ const en = {
   },
   hero: {
     pill: "Generative UI · OpenAlex open data",
-    titleLead: "Peta",
-    titleAccent: "Riset Dunia",
+    titleLead: "Where Science",
+    titleAccent: "Happens",
     tagline: "World Research Map",
     lede: "Ask about any research topic — the answer appears as interactive maps and charts built from OpenAlex data.",
     globeHint: "Drag to spin",
@@ -222,7 +222,7 @@ const en = {
     download: "CSV",
     done: "Saved",
     downloadAria: (title: string) => `Download the numbers in this card as CSV: ${title}`,
-    app: "Peta Riset Dunia",
+    app: "Where Science Happens",
     title: "title",
     topic: "topic",
     years: "years",
@@ -278,7 +278,7 @@ export type Dictionary = typeof en;
 
 const id: Dictionary = {
   meta: {
-    tagline: "World Research Map",
+    tagline: "Peta Riset Dunia",
   },
   lang: {
     groupLabel: "Bahasa",
@@ -287,9 +287,9 @@ const id: Dictionary = {
   },
   hero: {
     pill: "Generative UI · data terbuka OpenAlex",
-    titleLead: "Peta",
-    titleAccent: "Riset Dunia",
-    tagline: "World Research Map",
+    titleLead: "Where Science",
+    titleAccent: "Happens",
+    tagline: "Peta Riset Dunia",
     lede: "Tanyakan riset apa saja — jawabannya tampil sebagai peta dan grafik interaktif dari data OpenAlex.",
     globeHint: "Seret untuk memutar",
     startersLabel: "Contoh pertanyaan",
@@ -492,7 +492,7 @@ const id: Dictionary = {
     download: "CSV",
     done: "Tersimpan",
     downloadAria: (title: string) => `Unduh angka di kartu ini sebagai CSV: ${title}`,
-    app: "Peta Riset Dunia",
+    app: "Where Science Happens",
     title: "judul",
     topic: "topik",
     years: "tahun",

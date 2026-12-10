@@ -133,7 +133,7 @@ function Chat({ storage }: { storage?: ChatStorage }) {
           componentLibrary={library}
           components={COMPONENTS}
           logoUrl={APP_LOGO}
-          agentName="Peta Riset Dunia"
+          agentName="Where Science Happens"
           theme={THEME}
         >
           <AgentInterface.SidebarHeader agentName={<AppWordmark />} />
