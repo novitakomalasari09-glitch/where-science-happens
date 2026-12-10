@@ -3,6 +3,7 @@
 import { useEffect, type CSSProperties } from "react";
 
 import { AppWordmark } from "@/components/app-wordmark";
+import { HomeButton } from "@/components/home-button";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ToolTimeline } from "@/components/tool-timeline";
 import { WelcomeHero } from "@/components/welcome-hero";
@@ -145,10 +146,23 @@ function Chat({ storage }: { storage?: ChatStorage }) {
               </a>
             </span>
           </AgentInterface.SidebarFooter>
-          <AgentInterface.MobileHeader agentName={<AppWordmark compact />} actions={<LanguageToggle />} />
+          <AgentInterface.MobileHeader
+            agentName={
+              <span className="prd-mobile-title">
+                <HomeButton />
+                <AppWordmark compact />
+              </span>
+            }
+            actions={<LanguageToggle />}
+          />
           <AgentInterface.ThreadHeader
             showChatTitle
-            start={<span className="prd-desktop-home"><AppWordmark compact /></span>}
+            start={
+              <span className="prd-desktop-home">
+                <HomeButton />
+                <AppWordmark compact />
+              </span>
+            }
             end={<LanguageToggle />}
           />
           <AgentInterface.Welcome>

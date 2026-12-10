@@ -369,3 +369,87 @@ button.prd-home-logo:focus-visible {
     display: none;
   }
 }
+
+/* Labelled Home button (house + "Home"/"Beranda"), only while a conversation is open. */
+.prd-home-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--prd-ink, #111836);
+  border-radius: 999px;
+  background: var(--prd-surface, #ffffff);
+  color: var(--prd-ink, #111836);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(17, 24, 54, 0.08);
+}
+.prd-home-button:hover {
+  background: var(--prd-ink, #111836);
+  color: #ffffff;
+}
+.prd-home-button:focus-visible {
+  outline: 2px solid var(--prd-indigo, #4f46e5);
+  outline-offset: 2px;
+}
+.prd-home-button__label {
+  white-space: nowrap;
+}
+.prd-mobile-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.prd-mobile-title .prd-wordmark--compact {
+  min-width: 0;
+  overflow: hidden;
+}
+.prd-desktop-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Very narrow phones: drop the app-name text (keep the globe logo) so the Home label always fits. */
+@media (max-width: 400px) {
+  .prd-mobile-title:has(.prd-home-button) .prd-wordmark--compact .prd-serif {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  .openui-agent-mobile-header {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .prd-mobile-title {
+    gap: 6px;
+  }
+  .prd-home-button {
+    padding: 0 10px;
+  }
+}
+
+/* Conversation on phones 361-440px: there is room for the globe logo beside the Home pill, so show it. */
+@media (min-width: 350px) and (max-width: 440px) {
+  .prd-mobile-title:has(.prd-home-button) .prd-wordmark--compact img {
+    display: block;
+  }
+}
+
+/* 320-349px in a conversation: no room for the logo next to Home, pencil and EN/ID; hide the empty logo button. */
+@media (max-width: 349px) {
+  .prd-mobile-title:has(.prd-home-button) .prd-wordmark--compact {
+    display: none;
+  }
+}
