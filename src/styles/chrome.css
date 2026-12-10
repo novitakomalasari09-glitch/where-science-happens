@@ -1,0 +1,128 @@
+/*
+ * AgentInterface chrome. Colours, fonts and radii come from the OpenUI theme (src/lib/design/tokens.ts);
+ * the rules here only cover what no prop, slot or theme token reaches. They are scoped under
+ * .prd-app and target the library's documented .openui-agent-* / .openui-behind-the-scenes* classes.
+ */
+
+.prd-app {
+  height: 100%;
+  min-height: 0;
+}
+
+/* The shell's outer canvas is color-mix(in oklch, background 40%, foreground). Chrome resolves that
+   mix of our warm paper tones to a hue of "none" (rendered as 0° = pink), so set the result directly. */
+.prd-app .openui-agent-container {
+  background: var(--prd-paper-deep);
+}
+
+/* ── Wordmark + sidebar credit ─────────────────────────── */
+.prd-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.prd-wordmark .prd-serif {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--prd-ink);
+}
+
+.prd-wordmark--compact .prd-serif {
+  font-size: 17px;
+}
+
+.openui-agent-sidebar-container--collapsed .prd-credit {
+  display: none;
+}
+
+.prd-credit {
+  display: block;
+  padding: 6px 8px;
+  font-size: var(--prd-text-2xs);
+  line-height: 1.45;
+  color: var(--prd-text-muted);
+}
+
+.prd-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Composer: a white sheet on the paper canvas ───────── */
+.prd-app .openui-agent-thread-composer__input-wrapper {
+  background: var(--prd-surface);
+  border-color: var(--prd-border);
+  box-shadow: var(--prd-shadow-md);
+}
+
+.prd-app .openui-agent-thread-composer__input::placeholder {
+  color: var(--prd-text-muted);
+}
+
+/* ── "Working" loader shown before the first tool call (MessageLoading). The library renders its
+   mascot and an English label here with no prop to change them, so: our globe, Indonesian text. */
+.prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__glyph {
+  display: none;
+}
+
+.prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__ticker-item::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: var(--prd-ink);
+  -webkit-mask: url("/loader-globe.svg") center / contain no-repeat;
+  mask: url("/loader-globe.svg") center / contain no-repeat;
+  animation: prd-spin 2.4s linear infinite;
+}
+
+.prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__toggle-label {
+  font-size: 0;
+}
+
+.prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__toggle-label::after {
+  content: "Menyiapkan jawaban…";
+  font-size: var(--prd-text-sm);
+}
+
+/* While our tool timeline row is live it already says what is happening. */
+.prd-app .openui-agent-thread-messages:has(.prd-timeline[data-live]) .openui-agent-thread-message-loading {
+  display: none;
+}
+
+@keyframes prd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prd-app .openui-agent-thread-message-loading .openui-behind-the-scenes__ticker-item::before {
+    animation: none;
+  }
+}
+
+/* ── Generated answers ─────────────────────────────────── */
+/* intelligent-ui's Title has no font token of its own (it inherits intelligentFont), so headings
+   in answers get the serif display face here. */
+.openui-intelligent-title {
+  font-family: var(--prd-font-serif);
+  font-optical-sizing: auto;
+  color: var(--prd-ink);
+  letter-spacing: -0.012em;
+}
+
+/* Dev-only preview page (/dev/map). */
+.prd-dev-preview {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

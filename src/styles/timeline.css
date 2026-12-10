@@ -1,0 +1,121 @@
+/* Tool activity rows (src/components/tool-timeline.tsx), replacing "Behind the scenes". */
+
+.prd-timeline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 var(--prd-space-3);
+  max-width: 100%;
+}
+
+.prd-timeline__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--prd-border);
+  border-radius: var(--prd-radius-full);
+  background: var(--prd-surface);
+  box-shadow: var(--prd-shadow-xs);
+  font-size: var(--prd-text-sm);
+  line-height: 1.3;
+  color: var(--prd-text);
+}
+
+.prd-timeline__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: var(--prd-radius-full);
+  background: var(--prd-indigo-soft);
+  color: var(--prd-indigo-text);
+  font-size: 15px;
+}
+
+.prd-timeline__row--running .prd-timeline__icon .prd-icon {
+  animation: prd-spin 2.4s linear infinite;
+}
+
+.prd-timeline__row--failed {
+  border-color: color-mix(in srgb, var(--prd-danger) 30%, var(--prd-border));
+}
+
+.prd-timeline__row--failed .prd-timeline__icon {
+  background: var(--prd-danger-soft);
+  color: var(--prd-danger);
+}
+
+.prd-timeline__text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prd-timeline__label {
+  flex: none;
+  font-weight: 600;
+  color: var(--prd-ink);
+}
+
+.prd-timeline__row--running .prd-timeline__label {
+  animation: prd-pulse 1.6s ease-in-out infinite;
+}
+
+.prd-timeline__detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--prd-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.prd-timeline__check {
+  flex: none;
+  font-size: 15px;
+  color: var(--prd-success);
+}
+
+.prd-timeline__note {
+  margin: 0;
+  padding-left: 10px;
+  font-size: var(--prd-text-sm);
+  color: var(--prd-text-muted);
+}
+
+/* Narrow screens: the detail drops under the label instead of being cut to nothing. */
+@media (max-width: 520px) {
+  .prd-timeline__row {
+    border-radius: var(--prd-radius-md);
+  }
+
+  .prd-timeline__text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .prd-timeline__detail {
+    max-width: 100%;
+  }
+}
+
+@keyframes prd-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prd-timeline__row--running .prd-timeline__icon .prd-icon,
+  .prd-timeline__row--running .prd-timeline__label {
+    animation: none;
+  }
+}

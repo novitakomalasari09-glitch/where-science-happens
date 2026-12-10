@@ -8,6 +8,8 @@ for (const key of ["OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL"]) {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  // Hide the Next.js dev-only route indicator ("N" badge, bottom left). Production never shows it.
+  devIndicators: false,
   // Next 16.3 + Vercel's adapter skips next-server.js.nft.json when standalone
   // is on; Vercel ignores standalone anyway. Keep it for Docker / self-host.
   ...(process.env.VERCEL ? {} : { output: "standalone" as const }),

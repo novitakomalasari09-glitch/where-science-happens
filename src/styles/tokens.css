@@ -1,0 +1,147 @@
+/*
+ * Peta Riset Dunia design tokens: the single source for colour, type, radius, spacing and
+ * shadow. JS mirrors live in src/lib/design/tokens.ts (keep the two in sync); the OpenUI
+ * themes (AgentInterface + intelligent-ui ThemeProvider) read these variables through it.
+ *
+ * Look: credible data journalism with a 2026 product-launch energy: cool off-white paper, deep ink,
+ * an indigo / teal / amber / rose accent family, glass cards over a soft aurora.
+ * Light only (the app forces light mode). Data colours: cividis (map), Okabe–Ito (charts).
+ */
+
+:root {
+  /* ── Type ─────────────────────────────────────────────── */
+  /* --font-inter / --font-source-serif are set on <html> by next/font (src/app/layout.tsx). */
+  --prd-font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --prd-font-serif: var(--font-source-serif), "Source Serif 4", Georgia, "Times New Roman", serif;
+  --prd-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --prd-font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+
+  --prd-text-2xs: 11px;
+  --prd-text-xs: 12px;
+  --prd-text-sm: 13px;
+  --prd-text-md: 14px;
+  --prd-text-base: 15px;
+  --prd-text-lg: 17px;
+  --prd-text-xl: 20px;
+  --prd-text-2xl: 24px;
+  --prd-text-display: clamp(40px, 6.4vw, 76px);
+
+  --prd-tracking-kicker: 0.12em;
+  --prd-tracking-tight: -0.015em;
+
+  /* ── Colour ───────────────────────────────────────────── */
+  /* Deep ink: headings, data, the strongest text. */
+  --prd-ink: #111836;
+  --prd-ink-hover: #1d2550;
+  --prd-ink-pressed: #0a0f24;
+  --prd-ink-soft: rgba(17, 24, 54, 0.06);
+  --prd-ink-softer: rgba(17, 24, 54, 0.035);
+  --prd-on-ink: #ffffff;
+
+  /* Accent family (2026 refresh). Fills use the 500/600 tones; text on light uses the 700 tones (AA). */
+  --prd-indigo: #4f46e5; /* primary accent: map, actions, focus */
+  --prd-indigo-hover: #4338ca;
+  --prd-indigo-text: #4338ca; /* 6.3:1 on white */
+  --prd-indigo-soft: #eef0ff;
+  --prd-violet: #7c3aed;
+  --prd-teal: #0d9488; /* trend */
+  --prd-teal-text: #0f766e;
+  --prd-teal-soft: #e3f5f2;
+  --prd-amber: #f59e0b; /* ranking */
+  --prd-amber-text: #b45309;
+  --prd-amber-soft: #fff3dc;
+  --prd-rose: #e11d48; /* compare */
+  --prd-rose-text: #be123c;
+  --prd-rose-soft: #ffe8ee;
+
+  /* Semantic accent = indigo (was vermilion in the first pass). */
+  --prd-accent: var(--prd-indigo);
+  --prd-accent-hover: var(--prd-indigo-hover);
+  --prd-accent-text: var(--prd-indigo-text);
+  --prd-accent-soft: var(--prd-indigo-soft);
+
+  /* Gradients */
+  --prd-gradient-brand: linear-gradient(100deg, #4f46e5 0%, #7c3aed 48%, #0d9488 100%);
+  /* Text version ends on teal-700 so every stop stays >= 4.5:1 on the off-white. */
+  --prd-gradient-text: linear-gradient(100deg, #4338ca 0%, #7c3aed 50%, #0f766e 100%);
+
+  /* Surfaces: cool off-white, white cards, frosted glass over the aurora. */
+  --prd-paper: #f7f7fa; /* main canvas */
+  --prd-paper-deep: #eeeef4; /* sidebar rail, sunk areas */
+  --prd-surface: #ffffff; /* cards */
+  --prd-surface-sunk: #f4f4f8; /* callouts, chips */
+  --prd-glass: rgba(255, 255, 255, 0.64);
+  --prd-glass-strong: rgba(255, 255, 255, 0.82);
+  --prd-glass-edge: rgba(255, 255, 255, 0.85); /* inner highlight */
+  --prd-glass-hairline: rgba(17, 24, 54, 0.08); /* outer hairline */
+  --prd-glass-blur: 16px;
+
+  /* Aurora (hero background); soft, low-alpha so text contrast is unaffected. */
+  --prd-aurora-1: rgba(79, 70, 229, 0.2);
+  --prd-aurora-2: rgba(13, 148, 136, 0.16);
+  --prd-aurora-3: rgba(245, 158, 11, 0.14);
+  --prd-aurora-4: rgba(124, 58, 237, 0.14);
+
+  /* Text */
+  --prd-text: #141a33;
+  --prd-text-secondary: #454b63;
+  --prd-text-muted: #5d6276; /* 5.5:1 on paper */
+  --prd-text-faint: #9a9eb0; /* decorative only, below AA for body text */
+  --prd-link: var(--prd-indigo-text);
+
+  /* Borders */
+  --prd-border-subtle: #ececf2;
+  --prd-border: #e2e2ea;
+  --prd-border-strong: #cdcfdc;
+  --prd-border-ink: rgba(17, 24, 54, 0.2);
+
+  /* Status */
+  --prd-danger: #b42318;
+  --prd-danger-soft: #fdf0ee;
+  --prd-success: #0f766e;
+
+  /* Map (data stays on cividis) */
+  --prd-ocean: #eef1f8;
+  --prd-graticule: rgba(17, 24, 54, 0.07);
+  --prd-no-data: #dcdde6;
+  --prd-country-stroke: #ffffff;
+  --prd-selected-stroke: var(--prd-ink);
+
+  /* ── Radius ───────────────────────────────────────────── */
+  --prd-radius-xs: 4px;
+  --prd-radius-sm: 6px;
+  --prd-radius-md: 10px;
+  --prd-radius-lg: 14px;
+  --prd-radius-xl: 20px;
+  --prd-radius-2xl: 28px;
+  --prd-radius-full: 9999px;
+
+  /* ── Spacing (4px base) ───────────────────────────────── */
+  --prd-space-1: 4px;
+  --prd-space-2: 8px;
+  --prd-space-3: 12px;
+  --prd-space-4: 16px;
+  --prd-space-5: 20px;
+  --prd-space-6: 24px;
+  --prd-space-8: 32px;
+  --prd-space-10: 40px;
+  --prd-space-12: 48px;
+
+  /* ── Shadow (navy-tinted, subtle) ─────────────────────── */
+  --prd-shadow-xs: 0 1px 1px rgba(17, 24, 54, 0.04);
+  --prd-shadow-sm: 0 1px 2px rgba(17, 24, 54, 0.05), 0 1px 3px rgba(17, 24, 54, 0.04);
+  --prd-shadow-md: 0 1px 2px rgba(17, 24, 54, 0.04), 0 8px 20px -6px rgba(17, 24, 54, 0.1);
+  --prd-shadow-lg: 0 2px 4px rgba(17, 24, 54, 0.04), 0 20px 44px -14px rgba(17, 24, 54, 0.18);
+  /* Coloured lift for hovered cards; --prd-glow-color is set per card. */
+  --prd-shadow-glow: 0 18px 40px -18px var(--prd-glow-color, rgba(79, 70, 229, 0.45));
+
+  /* ── Motion ───────────────────────────────────────────── */
+  --prd-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --prd-duration-fast: 140ms;
+  --prd-duration: 220ms;
+  --prd-duration-enter: 560ms;
+  --prd-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Tap targets */
+  --prd-tap: 40px;
+}

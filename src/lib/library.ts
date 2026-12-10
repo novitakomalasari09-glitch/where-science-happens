@@ -31,8 +31,13 @@ title = Title("Riset energi terbarukan per negara")
 intro = Text("Negara dengan warna lebih gelap menerbitkan lebih banyak paper tentang energi terbarukan.", "sm")
 map = WorldMap("WzEsInJlbmV3YWJsZSBlbmVyZ3kiLDIwMjAsMjAyNSwwXQ", "Paper energi terbarukan per negara, 2020-2025", "energi terbarukan")`;
 
+// TEMPORARY (until step 3 adds ranking/trend/compare views): delete this array and its spread below.
+const interimRules: string[] = [
+  "Ranking ('siapa memimpin'), trend ('bagaimana tren') and compare ('bandingkan') views are not built yet. For such questions still call research_by_country and render WorldMap (for a single-country trend question, map the topic worldwide), then add exactly one short Text line saying that ranking/trend/compare views are coming soon, e.g. \"Tampilan peringkat, tren, dan perbandingan segera hadir.\"",
+];
+
 export const promptOptions: PromptOptions = {
   ...basePromptOptions,
-  additionalRules: [...researchRules, ...(basePromptOptions.additionalRules ?? [])],
+  additionalRules: [...researchRules, ...interimRules, ...(basePromptOptions.additionalRules ?? [])],
   examples: [researchExample, ...(basePromptOptions.examples ?? [])],
 };

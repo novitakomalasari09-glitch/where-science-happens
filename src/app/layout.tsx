@@ -1,16 +1,31 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
-// Variable Inter (no fixed weights), so the theme's in-between Medium (560)
-// renders as set.
+// next/font downloads the fonts at build time and self-hosts them (no runtime CDN).
+// Both are variable fonts; the CSS variables feed --prd-font-sans / --prd-font-serif in tokens.css.
 const inter = Inter({
   subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ["latin"],
+  variable: "--font-source-serif",
+  display: "swap",
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
   title: "Peta Riset Dunia",
-  description: "Peta Riset Dunia (World Research Map): tanyakan riset dunia, jawabannya berupa peta dan grafik interaktif dari data OpenAlex.",
+  description:
+    "Peta Riset Dunia (World Research Map): tanyakan riset dunia, jawabannya berupa peta dan grafik interaktif dari data OpenAlex.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#faf7f2",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -19,8 +34,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
-      <body className={inter.className}>{children}</body>
+    <html lang="id" className={`${inter.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,0 +1,242 @@
+/* Shared primitives used across the app: type helpers, buttons, focus, entrance motion. */
+
+.prd-serif {
+  font-family: var(--prd-font-serif);
+  font-optical-sizing: auto;
+  font-variation-settings: normal;
+}
+
+.prd-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small uppercase label above a title ("PETA · OPENALEX"). */
+.prd-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--prd-space-2);
+  margin: 0;
+  font-family: var(--prd-font-sans);
+  font-size: var(--prd-text-2xs);
+  font-weight: 600;
+  font-variation-settings: normal;
+  line-height: 1.2;
+  letter-spacing: var(--prd-tracking-kicker);
+  text-transform: uppercase;
+  color: var(--prd-text-muted);
+}
+
+.prd-kicker::before {
+  content: "";
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--prd-accent);
+  flex: none;
+}
+
+.prd-kicker--plain::before {
+  display: none;
+}
+
+/* Kicker as a small tinted pill (chart cards). */
+.prd-kicker--pill {
+  align-self: flex-start;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--prd-radius-full);
+  background: var(--prd-indigo-soft);
+  color: var(--prd-indigo-text);
+  letter-spacing: 0.1em;
+}
+
+.prd-kicker--pill::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--prd-gradient-brand);
+}
+
+/* Meta chips (topic, years, access). */
+.prd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prd-meta__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: var(--prd-radius-full);
+  background: var(--prd-surface-sunk);
+  border: 1px solid var(--prd-border-subtle);
+  font-size: var(--prd-text-xs);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--prd-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.prd-meta__chip .prd-icon {
+  font-size: 13px;
+  color: var(--prd-text-muted);
+}
+
+.prd-meta__chip--accent {
+  background: var(--prd-teal-soft);
+  border-color: color-mix(in srgb, var(--prd-teal) 22%, transparent);
+  color: var(--prd-teal-text);
+}
+
+/* Buttons */
+.prd-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--prd-space-2);
+  min-height: var(--prd-tap);
+  padding: 8px 16px;
+  border-radius: var(--prd-radius-full);
+  border: 1px solid var(--prd-indigo);
+  background: var(--prd-indigo);
+  color: var(--prd-on-ink);
+  box-shadow: 0 8px 18px -10px rgba(79, 70, 229, 0.7);
+  font: inherit;
+  font-size: var(--prd-text-md);
+  font-weight: 600;
+  font-variation-settings: normal;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background-color var(--prd-duration-fast) ease,
+    border-color var(--prd-duration-fast) ease,
+    transform var(--prd-duration-fast) ease;
+}
+
+.prd-button:hover {
+  background: var(--prd-indigo-hover);
+  border-color: var(--prd-indigo-hover);
+}
+
+.prd-button:active {
+  background: #3730a3;
+  transform: translateY(1px);
+}
+
+.prd-button--ghost {
+  background: transparent;
+  box-shadow: none;
+  color: var(--prd-indigo-text);
+  border-color: var(--prd-border-strong);
+}
+
+.prd-button--ghost:hover {
+  background: var(--prd-ink-soft);
+  border-color: var(--prd-border-ink);
+}
+
+.prd-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--prd-tap);
+  height: var(--prd-tap);
+  padding: 0;
+  border-radius: var(--prd-radius-md);
+  border: 1px solid var(--prd-border);
+  background: var(--prd-surface);
+  color: var(--prd-ink);
+  box-shadow: var(--prd-shadow-xs);
+  cursor: pointer;
+  transition:
+    background-color var(--prd-duration-fast) ease,
+    border-color var(--prd-duration-fast) ease;
+}
+
+.prd-icon-button:hover:not(:disabled) {
+  background: var(--prd-surface-sunk);
+  border-color: var(--prd-border-strong);
+}
+
+.prd-icon-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.prd-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+:where(.prd-button, .prd-icon-button, .prd-starter, .prd-rank__row, .prd-link):focus-visible {
+  outline: 2px solid var(--prd-accent);
+  outline-offset: 2px;
+}
+
+.prd-link {
+  color: var(--prd-link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.prd-link:hover {
+  color: var(--prd-ink);
+}
+
+/* Entrance: fade + short rise. Applied to the hero and to every chart card. */
+@keyframes prd-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.prd-enter {
+  animation: prd-enter var(--prd-duration-enter) var(--prd-ease-out) both;
+  animation-delay: calc(var(--prd-enter-index, 0) * 70ms);
+}
+
+@keyframes prd-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prd-enter {
+    animation: none;
+  }
+
+  .prd-button,
+  .prd-icon-button {
+    transition: none;
+  }
+}
+
+.prd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -4,6 +4,7 @@ import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import { Renderer } from "@openuidev/react-lang";
 import { useState } from "react";
 
+import { intelligentLightTheme } from "@/lib/design/tokens";
 import { library } from "@/lib/library";
 
 /** Renders a hand-written OpenUI Lang program with the same library the chat uses. */
@@ -11,8 +12,8 @@ export function MapPreview({ program, error }: { program: string; error: string 
   const [lastAction, setLastAction] = useState<string | null>(null);
 
   return (
-    <ThemeProvider mode="light">
-      <main style={{ maxWidth: 880, margin: "0 auto", padding: "24px 12px", display: "flex", flexDirection: "column", gap: 16 }}>
+    <ThemeProvider mode="light" lightTheme={intelligentLightTheme}>
+      <main className="prd-dev-preview">
         {error && <p style={{ color: "#b42318" }}>OpenAlex error: {error}</p>}
         <Renderer
           response={program}

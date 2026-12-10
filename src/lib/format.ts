@@ -24,3 +24,10 @@ export function formatDateId(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
 }
+
+const compactFmt = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
+
+/** 12500 -> "12,5 rb", 1200000 -> "1,2 jt" (legend ticks). */
+export function formatCompactId(n: number): string {
+  return compactFmt.format(n);
+}
