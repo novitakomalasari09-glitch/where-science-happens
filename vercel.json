@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "peta-riset-dunia.vercel.app"
+        }
+      ],
+      "destination": "https://where-science-happens.vercel.app/$1",
+      "permanent": true
+    }
+  ]
+}
