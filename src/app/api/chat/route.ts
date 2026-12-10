@@ -15,6 +15,7 @@ import { DEFAULT_LANG, isLang, type Lang } from "@/lib/i18n/languages";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { ownsThread } from "@/lib/openui";
+import { rateLimit } from "@/lib/rate-limit";
 import { appTools, ownTools } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
@@ -39,6 +40,10 @@ function getProvider() {
 }
 
 export async function POST(req: Request) {
+  // Protects the LLM budget: 20 questions per 10 minutes per IP.
+  const limited = rateLimit(req, "chat", 20);
+  if (limited) return limited;
+
   const {
     messages,
     threadId,

@@ -4,7 +4,7 @@ import { OpenAlexError } from "./client";
 import { InvalidDataRefError } from "./ref";
 import type { ResearchApiError } from "./types";
 
-export const CACHE_HEADERS = { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=600" };
+export const CACHE_HEADERS = { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400" };
 
 /** Maps a failure in a /api/research/* route to a JSON error with a code the UI can localize. */
 export function researchErrorResponse(error: unknown, route: string): Response {

@@ -3,7 +3,7 @@
  *
  * - Sends OPENALEX_API_KEY as an `Authorization: Bearer` header when set; keyless otherwise.
  *   The key never goes into a URL and is never logged.
- * - In-memory cache keyed by URL, TTL 10 minutes, with in-flight de-duplication.
+ * - In-memory cache keyed by URL, TTL 24 hours, with in-flight de-duplication.
  * - 15 s timeout; one retry on 429 honouring Retry-After (capped at 3 s).
  */
 
@@ -12,7 +12,7 @@ if (typeof window !== "undefined") {
 }
 
 export const OPENALEX_BASE_URL = "https://api.openalex.org";
-const TTL_MS = 10 * 60 * 1000;
+const TTL_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15_000;
 const MAX_RETRY_WAIT_MS = 3_000;
 const MAX_CACHE_ENTRIES = 300;
