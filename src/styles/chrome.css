@@ -33,6 +33,24 @@
 
 .prd-wordmark--compact .prd-serif {
   font-size: 17px;
+  white-space: nowrap;
+}
+
+/* "Where Science Happens" is long: on phones drop the small globe and tighten the type so the name
+   fits between the sidebar toggle and the new-chat / language buttons. */
+@media (max-width: 440px) {
+  .prd-wordmark--compact img {
+    display: none;
+  }
+  .prd-wordmark--compact .prd-serif {
+    font-size: clamp(11px, 3.5vw, 15.5px);
+  }
+}
+
+@media (max-width: 340px) {
+  .prd-wordmark--compact .prd-serif {
+    font-size: 10px;
+  }
 }
 
 .openui-agent-sidebar-container--collapsed .prd-credit {
