@@ -454,3 +454,38 @@
     transition: none;
   }
 }
+
+/* "Show all countries" toggle under the map list and the ranking chart. */
+.prd-rank__more {
+  align-self: flex-start;
+  margin-top: var(--prd-space-2);
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--prd-radius-full);
+  border: 1px solid var(--prd-border-strong);
+  background: transparent;
+  color: var(--prd-indigo-text);
+  font: inherit;
+  font-size: var(--prd-text-sm, 0.875rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prd-rank__more:hover {
+  background: rgba(79, 70, 229, 0.06);
+}
+
+.prd-rank__more:focus-visible {
+  outline: 2px solid var(--prd-indigo);
+  outline-offset: 2px;
+}
+
+/* Expanded lists scroll inside the card so a 200-country list never makes the page endless. */
+.prd-rank__list--all,
+.prd-ranking--all {
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+

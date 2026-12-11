@@ -63,6 +63,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
   const refreshing = loaded.status === "ok" && !!loaded.refreshing;
   const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const [selected, setSelected] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [hover, setHover] = useState<{ iso2: string | null; name: string; x: number; y: number; flip: boolean } | null>(null);
   const [view, setView] = useState<View>(HOME_VIEW);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -127,7 +128,10 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
   }
 
   const selectedCountry = selected ? model.byIso.get(selected) : undefined;
+  // The map colours every country with data; the list starts with the top 10 and can expand to all of them.
   const top10 = model.ranked.slice(0, 10);
+  const listed = showAll ? model.ranked : top10;
+  const canExpand = model.ranked.length > top10.length;
   const topMax = top10[0]?.count ?? 1;
 
   const select = (iso2: string | null) => setSelected((prev) => (iso2 && prev !== iso2 ? iso2 : null));
@@ -405,10 +409,10 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
           )}
         </section>
 
-        <section className="prd-rank" aria-label={t.map.top10}>
-          <p className="prd-kicker prd-kicker--plain">{t.map.top10}</p>
-          <ol className="prd-rank__list">
-            {top10.map((c) => (
+        <section className="prd-rank" aria-label={showAll ? t.map.allCountries(num(model.ranked.length)) : t.map.top10}>
+          <p className="prd-kicker prd-kicker--plain">{showAll ? t.map.allCountries(num(model.ranked.length)) : t.map.top10}</p>
+          <ol className={`prd-rank__list${showAll ? " prd-rank__list--all" : ""}`}>
+            {listed.map((c) => (
               <li key={c.iso2}>
                 <button
                   type="button"
@@ -432,6 +436,11 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
               </li>
             ))}
           </ol>
+          {canExpand && (
+            <button type="button" className="prd-rank__more" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+              {showAll ? t.chart.showTop : t.chart.showAll(num(model.ranked.length))}
+            </button>
+          )}
         </section>
       </div>
     </ChartCard>

@@ -53,11 +53,12 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
   const filterBar = <FilterBar filters={filters} refreshing={refreshing} />;
   const data = loaded.status === "ok" ? loaded.data : null;
   const [selected, setSelected] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const rows = useMemo<Row[]>(() => {
     if (!data) return [];
     const known = data.known_country_papers;
-    return data.countries.slice(0, TOP_N).map((c, i) => ({
+    return data.countries.map((c, i) => ({
       iso2: c.iso2,
       name: country(c.iso2, c.name),
       count: c.count,
@@ -119,7 +120,10 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
   const formatCount = (n: number) => num(Math.round(n));
   const max = rows[0].count;
   const selectedRow = rows.find((r) => r.iso2 === selected) ?? null;
-  const plotHeight = rows.length * ROW_H;
+  // Top 10 by default; "show all" lists every country with data (the CSV always has all of them).
+  const shown = showAll ? rows : rows.slice(0, TOP_N);
+  const canExpand = rows.length > TOP_N;
+  const plotHeight = shown.length * ROW_H;
 
   // Bars and tracks share the row geometry: centre of the band, shifted down by BAR_OFFSET.
   const barY = (y = 0, height = 0) => y + height / 2 + BAR_OFFSET - BAR_H / 2;
@@ -197,12 +201,12 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
         />
       }
     >
-      <figure className="prd-ranking" style={{ ["--prd-row-h" as string]: `${ROW_H}px`, ["--prd-gutter" as string]: `${GUTTER}px` }}>
+      <figure className={`prd-ranking${showAll ? " prd-ranking--all" : ""}`} style={{ ["--prd-row-h" as string]: `${ROW_H}px`, ["--prd-gutter" as string]: `${GUTTER}px` }}>
         <div className="prd-ranking__plot" role="img" aria-label={t.ranking.aria(cardTitle)}>
           <ResponsiveContainer width="100%" height={plotHeight + AXIS_H} initialDimension={{ width: 600, height: plotHeight + AXIS_H }}>
             <BarChart
               layout="vertical"
-              data={rows}
+              data={shown}
               margin={{ top: 0, right: 2, bottom: 0, left: GUTTER }}
               barCategoryGap={0}
               accessibilityLayer={false}
@@ -234,7 +238,7 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
         </div>
 
         <ol className="prd-ranking__rows" style={{ height: plotHeight }}>
-          {rows.map((r) => (
+          {shown.map((r) => (
             <li key={r.iso2}>
               <button
                 type="button"
@@ -259,6 +263,11 @@ export function RankingChartView({ dataRef, title, topicLabel }: RankingChartVie
           ))}
         </ol>
       </figure>
+      {canExpand && (
+        <button type="button" className="prd-rank__more" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? t.chart.showTop : t.chart.showAll(num(rows.length))}
+        </button>
+      )}
 
       <section className="prd-callout prd-ranking__callout" aria-live="polite" aria-label={t.chart.selectedCountry}>
         {selectedRow ? (

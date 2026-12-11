@@ -103,6 +103,8 @@ const en = {
     /** Sent as the user's next message when "View details" is pressed. */
     detailsRequest: (name: string, iso2: string, topic: string, years: string) =>
       `Show research details for ${name} (${iso2}) on ${topic}, ${years}`,
+    showAll: (n: string) => `Show all ${n} countries`,
+    showTop: "Show top 10 only",
   },
   map: {
     defaultTitle: "Research by country",
@@ -121,6 +123,7 @@ const en = {
     noCountryPapers: "No papers recorded for this country in this search.",
     tapHint: "Tap a country on the map or in the list to see its details.",
     top10: "Top 10 countries",
+    allCountries: (n: string) => `All ${n} countries with data`,
   },
   ranking: {
     defaultTitle: "Top countries",
@@ -373,6 +376,8 @@ const id: Dictionary = {
     details: (name: string) => `Lihat detail ${name}`,
     detailsRequest: (name: string, iso2: string, topic: string, years: string) =>
       `Tampilkan detail riset ${name} (${iso2}) untuk topik ${topic}, ${years}`,
+    showAll: (n: string) => `Lihat semua ${n} negara`,
+    showTop: "Tampilkan 10 teratas saja",
   },
   map: {
     defaultTitle: "Peta riset per negara",
@@ -391,6 +396,7 @@ const id: Dictionary = {
     noCountryPapers: "Tidak ada paper tercatat untuk negara ini dalam pencarian ini.",
     tapHint: "Ketuk negara di peta atau di daftar untuk melihat detailnya.",
     top10: "10 negara teratas",
+    allCountries: (n: string) => `Semua ${n} negara yang punya data`,
   },
   ranking: {
     defaultTitle: "Negara teratas",

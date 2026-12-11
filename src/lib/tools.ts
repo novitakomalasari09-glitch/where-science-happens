@@ -45,6 +45,8 @@ export type ResearchByCountryToolResult = {
   data_ref: string | null;
   total_papers: number | null;
   known_share_percent: number | null;
+  /** How many countries have at least one paper. WorldMap colours all of them; RankingChart can list all of them. */
+  countries_with_data: number | null;
   top_countries: { iso2: string; name: string; count: number }[];
   headline: string | null;
   no_data: boolean;
@@ -74,7 +76,8 @@ export async function executeResearchByCountry(
       data_ref: encodeDataRef(data.query),
       total_papers: data.total_papers,
       known_share_percent: Math.round(data.known_share * 1000) / 10,
-      top_countries: data.countries.slice(0, 10).map((c) => ({
+      countries_with_data: data.countries.length,
+      top_countries: data.countries.slice(0, 20).map((c) => ({
         iso2: c.iso2,
         name: countryName(c.iso2, lang, c.name),
         count: c.count,
@@ -88,6 +91,7 @@ export async function executeResearchByCountry(
       data_ref: null,
       total_papers: null,
       known_share_percent: null,
+      countries_with_data: null,
       top_countries: [],
       headline: null,
       no_data: false,
@@ -101,7 +105,8 @@ const researchByCountry = tool({
     "Count scholarly papers per author country in OpenAlex for a research topic. Use it for WHERE research on a topic " +
     "happens, WHICH countries publish most, WHO leads and rankings. " +
     SEARCH_TERMS_HELP +
-    "Returns data_ref (pass it unchanged to WorldMap or RankingChart), totals, the top 10 countries and headline, " +
+    "Returns data_ref (pass it unchanged to WorldMap or RankingChart), totals, countries_with_data, the top 20 countries and headline, " +
+    "(WorldMap and RankingChart load and show every country with data, not only these 20), " +
     "a ready sentence in the requested language that you may quote verbatim.",
   inputSchema: z.object({
     search_terms: searchTermsInput,
