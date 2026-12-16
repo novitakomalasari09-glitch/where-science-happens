@@ -466,6 +466,8 @@ const latestNews = tool({
   execute: async ({ search_terms, country }) => {
     const data = await within(getLatestNews(search_terms, country).catch(() => null), 12000);
     return {
+      // undefined: Monid is still working; the panel loads the result itself (timeline shows "fetched", not "unavailable").
+      pending: data === undefined,
       available: !!data,
       topic: search_terms,
       country: data?.country ?? null,

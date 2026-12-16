@@ -13,6 +13,7 @@
 import { countryName } from "@/lib/geo/countries";
 
 import { cached, monidConfigured, normalizeTopic, runChain, type Endpoint, type Receipt } from "./core";
+import { filterRelevant, subredditAboutTopic } from "./relevance";
 import { newestFirst, parseNews, parseReddit, parseVideos, parseXPosts, type NewsItem, type RedditThread, type VideoItem, type XPost } from "./parse";
 
 export { monidConfigured, normalizeTopic, type Receipt };
@@ -56,14 +57,17 @@ async function loadNews(topic: string, country: string | null): Promise<LatestNe
   const videosP = country
     ? Promise.resolve({ items: [] as VideoItem[], receipts: [] as Receipt[] })
     : runChain<VideoItem>([
-        { ep: EP.sftYoutube, input: { query: sciencey(topic), limit: 6 }, parse: (o) => parseVideos(o, 3) },
-        { ep: EP.litescrapeYoutube, input: { q: sciencey(topic), type: "video" }, parse: (o) => parseVideos(o, 3) },
+        { ep: EP.sftYoutube, input: { query: sciencey(topic), limit: 6 }, parse: (o) => parseVideos(o, 6) },
+        { ep: EP.litescrapeYoutube, input: { q: sciencey(topic), type: "video" }, parse: (o) => parseVideos(o, 6) },
       ]);
   const [n, v] = await Promise.all([newsP, videosP]);
-  const news = newestFirst(n.items).slice(0, country ? 4 : 5);
-  if (!news.length && !v.items.length) return null;
+  // Relevance: keep only items clearly about the topic (drops e.g. a basketball team named after it).
+  const relevantNews = filterRelevant(topic, n.items, (i) => [i.title, i.snippet ?? ""]);
+  const news = newestFirst(relevantNews).slice(0, country ? 4 : 5);
+  const videos = filterRelevant(topic, v.items, (i) => [i.title, i.channel ?? ""]).slice(0, 3);
+  if (!news.length && !videos.length) return null;
   const receipts = [...n.receipts, ...v.receipts];
-  return { topic, country, news, videos: v.items, sources: receipts.filter((r) => r.ok).map((r) => r.endpoint), receipts, cached: false };
+  return { topic, country, news, videos, sources: receipts.filter((r) => r.ok).map((r) => r.endpoint), receipts, cached: false };
 }
 
 /** Latest news (+ popular videos) about a topic, or local news for a country drill-down. */
@@ -72,7 +76,7 @@ export async function getLatestNews(rawTopic: string, rawCountry?: string | null
   const topic = normalizeTopic(rawTopic);
   const country = rawCountry && /^[A-Za-z]{2}$/.test(rawCountry) ? rawCountry.toUpperCase() : null;
   if (topic.length < 2) return null;
-  const r = await cached("news|" + topic + "|" + (country ?? ""), () => loadNews(topic, country));
+  const r = await cached("news2|" + topic + "|" + (country ?? ""), () => loadNews(topic, country));
   return r.value ? { ...r.value, cached: r.cached } : null;
 }
 
@@ -97,10 +101,13 @@ async function loadPulse(topic: string): Promise<DiscussionPulse | null> {
     { ep: EP.litescrapeReddit, input: { q: topic, sort: "relevance", time: "month", limit: 10 }, parse: (o) => parseReddit(o, 10) },
   ]);
   const xP = runChain<XPost>([{ ep: EP.sftX, input: { query: sciencey(topic), limit: 10 }, parse: (o) => parseXPosts(o, 10) }]);
-  const [r, x] = await Promise.all([redditP, xP]);
+  const [r0, x0] = await Promise.all([redditP, xP]);
+  // Relevance: threads/posts must be about the topic and not about games, crafts or sports look-alikes.
+  const r = { ...r0, items: filterRelevant(topic, r0.items, (t) => [t.title, t.subreddit ? "r/" + t.subreddit : ""]) };
+  const x = { ...x0, items: filterRelevant(topic, x0.items, (p) => [p.text]) };
   if (!r.items.length && !x.items.length) return null;
   const counts = new Map<string, number>();
-  for (const t of r.items) if (t.subreddit) counts.set(t.subreddit, (counts.get(t.subreddit) ?? 0) + 1);
+  for (const t of r.items) if (t.subreddit && subredditAboutTopic(topic, t.subreddit)) counts.set(t.subreddit, (counts.get(t.subreddit) ?? 0) + 1);
   const communities = [...counts.entries()].map(([name, threads]) => ({ name, threads })).sort((a, b) => b.threads - a.threads);
   // Most-engaged X posts first.
   const xs = [...x.items].sort((a, b) => (b.likes ?? 0) + 2 * (b.reposts ?? 0) - ((a.likes ?? 0) + 2 * (a.reposts ?? 0)));
@@ -124,6 +131,6 @@ export async function getDiscussionPulse(rawTopic: string): Promise<DiscussionPu
   const topic = normalizeTopic(rawTopic);
   if (topic.length < 2) return null;
   // A partial result (X timed out) is kept only 10 min so the next visitor gets the full card.
-  const r = await cached("pulse|" + topic, () => loadPulse(topic), (v) => (v.receipts.every((rc) => rc.ok) ? 60 * 60 * 1000 : 10 * 60 * 1000));
+  const r = await cached("pulse2|" + topic, () => loadPulse(topic), (v) => (v.receipts.every((rc) => rc.ok) ? 60 * 60 * 1000 : 10 * 60 * 1000));
   return r.value ? { ...r.value, cached: r.cached } : null;
 }

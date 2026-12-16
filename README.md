@@ -85,6 +85,12 @@ A new topic costs about **$0.00012** (one news call; video, Reddit and X are fre
 
 A map of papers shows where research happens. Pairing it with today's news, local headlines and the communities discussing the topic shows why it matters there and who cares, which is what a student, journalist or policy team needs next. Monid makes this one small, predictable tool layer instead of four integrations, and the receipts keep the agent's tool use honest and visible.
 
+| Latest news + YouTube (receipt) | Discussion pulse (Reddit + X) | Local news on country tap |
+| --- | --- | --- |
+| ![Latest news panel from Monid](docs/monid-news-1440.png) | ![Discussion pulse card from Monid](docs/monid-pulse-1440.png) | ![Local news for Indonesia from Monid](docs/monid-country-news-id.png) |
+
+News, videos, Reddit threads and X posts are checked for relevance to the topic before they are shown (look-alikes such as a sports team, game or craft with the same name are dropped), so a card may show fewer items rather than off-topic ones.
+
 ## Features per view
 
 | Question | View | What you get |
@@ -179,6 +185,10 @@ src/components/genui/         the five defineComponent views, filter chips, CSV
 src/lib/i18n/                 EN / ID dictionary and language handling
 docs/                         screenshots used in this README
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Novita Komalasari & Baiq Riyan Anggriani Putri.
 
 ## Credits
 

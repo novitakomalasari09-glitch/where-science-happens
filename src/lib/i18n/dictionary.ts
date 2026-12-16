@@ -10,6 +10,10 @@ const en = {
   meta: {
     tagline: "World Research Map",
   },
+  vote: {
+    label: "Vote for us",
+    title: "Vote for Where Science Happens in the Burn The Chat buildathon (opens in a new tab)",
+  },
   lang: {
     groupLabel: "Language",
     en: { short: "EN", long: "English" },
@@ -332,6 +336,11 @@ export type Dictionary = typeof en;
 const id: Dictionary = {
   meta: {
     tagline: "Peta Riset Dunia",
+  },
+
+  vote: {
+    label: "Vote untuk kami",
+    title: "Vote untuk Where Science Happens di buildathon Burn The Chat (terbuka di tab baru)",
   },
   lang: {
     groupLabel: "Bahasa",

@@ -166,3 +166,55 @@
 .openui-agent-container--mobile .openui-agent-sidebar-container:not(.openui-agent-sidebar-container--collapsed) .openui-agent-sidebar-header__top-row {
   width: 100%;
 }
+
+/* "Vote for us" link (Burn The Chat entry) */
+.prd-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.prd-vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(91, 75, 219, 0.28);
+  background: rgba(91, 75, 219, 0.07);
+  color: #4a3cc4;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.prd-vote:hover {
+  background: rgba(91, 75, 219, 0.14);
+  border-color: rgba(91, 75, 219, 0.45);
+}
+.prd-vote:focus-visible {
+  outline: 2px solid #5b4bdb;
+  outline-offset: 2px;
+}
+.prd-vote--sidebar {
+  margin: 6px 8px 2px;
+  align-self: flex-start;
+}
+.prd-vote--hero {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.prd-hero__vote {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 0;
+}
+@media (max-width: 420px) {
+  .prd-vote--header span {
+    font-size: 11.5px;
+  }
+  .prd-vote--header {
+    padding: 5px 8px;
+  }
+}

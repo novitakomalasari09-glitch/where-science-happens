@@ -36,12 +36,28 @@ import {
 const { promptOptions, ...library } = librarySpec;
 
 export const runtime = "nodejs";
+// Several backends may be tried one after another; leave room for their time limits.
+export const maxDuration = 120;
 
-// LLM backends, tried in order until one starts answering:
-// 1. Nebius Token Factory (NEBIUS_API_KEY, optional NEBIUS_BASE_URL / NEBIUS_MODEL): paid from credits,
+/**
+ * Per-backend time limits. NO_OUTPUT: nothing useful (no tool call, no text) within this time -> next backend.
+ * TOTAL: the whole answer not finished within this time -> next backend (the last backend gets TOTAL_LAST).
+ */
+const NO_OUTPUT_MS = 18_000;
+const TOTAL_MS = 40_000;
+const TOTAL_LAST_MS = 40_000;
+
+// LLM backends, tried in order until one produces a usable answer:
+// 1. OpenUI Gateway free models (THESYS_API_KEY), until its daily free quota (~100 calls/day) runs out.
+//    First because it answered reliably in ~15-20 s while Nebius GLM was overloaded (HTTP 529).
+// 2. Nebius Token Factory (NEBIUS_API_KEY, optional NEBIUS_BASE_URL / NEBIUS_MODEL): paid from credits,
 //    no daily call cap. OpenAI-compatible, so the AI SDK OpenAI provider talks to it.
-// 2. OpenUI Gateway free models (THESYS_API_KEY), until its daily free quota runs out.
 // 3. Rule-based answer straight from OpenAlex (chat-fallback.ts), no model at all.
+//
+// Tool progress streams to the browser as it happens, but a backend's answer text is held until it
+// finishes, and its error parts are never forwarded, so a failure at ANY point (before the first byte or mid-stream, e.g. 529 overloaded), a timeout with no
+// useful output, or an unusable answer moves on to the next backend. The browser never sees
+// "model-unavailable" while a backup can still answer.
 // Threads stay in OpenUI Cloud storage either way, so the chat UI is unchanged.
 //
 // "direct" mode (OPENAI_API_KEY set) is the older single-provider switch without OpenUI Cloud storage.
@@ -143,12 +159,12 @@ export async function POST(req: Request) {
   if (direct) {
     backends.push({ provider: "direct", modelId: envOr("OPENAI_MODEL", NEBIUS_DEFAULT_MODEL), gatewayReasoning: false });
   } else {
-    if (process.env.NEBIUS_API_KEY) {
-      backends.push({ provider: "nebius", modelId: envOr("NEBIUS_MODEL", NEBIUS_DEFAULT_MODEL), gatewayReasoning: false });
-    }
     // The gateway said its daily free-model quota is used up: skip it.
     if (gatewayModel && !quotaExhausted()) {
       backends.push({ provider: "thesys", modelId: gatewayModel, gatewayReasoning: true });
+    }
+    if (process.env.NEBIUS_API_KEY) {
+      backends.push({ provider: "nebius", modelId: envOr("NEBIUS_MODEL", NEBIUS_DEFAULT_MODEL), gatewayReasoning: false });
     }
   }
 
@@ -168,21 +184,77 @@ export async function POST(req: Request) {
     "DiscussionPulse card. Do not call more tools.";
 
   let lastFailure: unknown = null;
-  for (const backend of backends) {
-    const res = await runBackend(backend);
-    if (res) return res;
-  }
+  // One response stream for the whole request. Backends are tried in order; their parts are forwarded as
+  // they arrive (tool progress stays live), but a backend's error is never forwarded: the next backend
+  // takes over in the same stream. Tool steps already shown may repeat after a switch; the answer does not.
+  type Part = { type: string; [k: string]: unknown };
+  const stream = new ReadableStream<Part>({
+    async start(controller) {
+      let forwarded = false;
+      let sawStart = false;
+      for (const [i, backend] of backends.entries()) {
+        if (req.signal.aborted) break;
+        const ok = await runBackend(backend, i === backends.length - 1, (part) => {
+          if (part.type === "start") {
+            if (sawStart) return;
+            sawStart = true;
+          }
+          forwarded = true;
+          controller.enqueue(part);
+        });
+        if (ok) {
+          controller.close();
+          return;
+        }
+      }
 
-  // Every model failed (or none is configured): answer from OpenAlex with rules instead.
-  const quota = !direct && quotaExhausted();
-  console.error("[chat] all models failed, using rule fallback. quota=" + quota + " last=" + describe(lastFailure));
-  const fb = (await fallbackResponse(questionText, lang)) ?? noticeResponse(quota ? "quota" : "other", lang, questionText);
-  return withHeaders(fb, { "x-llm-provider": "fallback" });
+      // Every model failed (or none is configured): answer from OpenAlex with rules instead.
+      const quota = !direct && quotaExhausted();
+      console.error("[chat] all models failed, using rule fallback. quota=" + quota + " last=" + describe(lastFailure));
+      if (req.signal.aborted) {
+        controller.close();
+        return;
+      }
+      const fb = (await fallbackResponse(questionText, lang)) ?? noticeResponse(quota ? "quota" : "other", lang, questionText);
+      const text = await fb.text();
+      const events = text
+        .split("\n")
+        .filter((line) => line.startsWith("data: ") && !line.includes("[DONE]"))
+        .map((line) => JSON.parse(line.slice(6)) as Part);
+      for (const ev of events) {
+        if (ev.type === "start" && sawStart) continue;
+        // A fallback that starts a new message after partial output must still render as the answer.
+        controller.enqueue(ev);
+      }
+      void forwarded;
+      controller.close();
+    },
+  });
+  return createUIMessageStreamResponse({
+    stream: stream as never,
+    headers: { "x-llm-provider": "auto" },
+  });
 
-  /** Streams one backend's answer, or returns null when it fails before the first byte. */
-  async function runBackend(backend: Backend): Promise<Response | null> {
+  /** Forwards one backend's answer through `emit`; returns false when it failed (error, timeout, empty). */
+  async function runBackend(backend: Backend, isLast: boolean, emit: (part: Part) => void): Promise<boolean> {
     const started = Date.now();
     let stored = false;
+    let failed = false;
+    let timedOut = false;
+    let sawUseful = false;
+    const timerAbort = new AbortController();
+    let rejectAbort: (e: Error) => void = () => undefined;
+    const aborted = new Promise<never>((_res, rej) => (rejectAbort = rej));
+    aborted.catch(() => undefined);
+    const timeOut = (why: string) => {
+      timedOut = true;
+      timerAbort.abort();
+      rejectAbort(new Error("timeout: " + why));
+    };
+    const noOutputTimer = setTimeout(() => {
+      if (!sawUseful) timeOut("no useful output");
+    }, NO_OUTPUT_MS);
+    const totalTimer = setTimeout(() => timeOut("total"), isLast ? TOTAL_LAST_MS : TOTAL_MS);
     const paid = backend.provider !== "thesys";
     const result = streamText({
       model: makeModel(backend),
@@ -209,7 +281,7 @@ export async function POST(req: Request) {
       maxRetries: 0,
       maxOutputTokens: backend.provider === "thesys" ? 1200 : 2400,
       ...(backend.gatewayReasoning ? { reasoning: "low" as const } : {}),
-      abortSignal: req.signal,
+      abortSignal: AbortSignal.any([req.signal, timerAbort.signal]),
       onStepFinish: process.env.CHAT_DEBUG
         ? (step) => {
             const st = step as unknown as { finishReason?: string; text?: string; reasoningText?: string; toolCalls?: { toolName: string }[] };
@@ -220,7 +292,7 @@ export async function POST(req: Request) {
       // Save the completed turn so OpenUI Cloud storage can reload the thread.
       // Only the new user message and this turn's replies; never the replayed history.
       onEnd: async ({ responseMessages }) => {
-        if (direct || stored || !responseMessages?.length) return;
+        if (direct || stored || failed || !responseMessages?.length) return;
         stored = true;
         try {
           await storeTurn(threadId as string, [question!, ...responseMessages]);
@@ -244,6 +316,11 @@ export async function POST(req: Request) {
       let text: string;
       if (fixed !== null) {
         text = fixed;
+      } else if (!isLast) {
+        // Another backend can still answer: do not send the rule-based answer from this one.
+        held.length = 0;
+        heldText = "";
+        return;
       } else {
         const fb = await buildFallbackAnswer(questionText, lang).catch(() => null);
         text = fb?.lang ?? sorryLang(lang);
@@ -300,47 +377,51 @@ export async function POST(req: Request) {
       },
     });
 
-    // Errors that happen before the first byte: try the next backend.
-    const reader = ui.getReader();
-    const head: unknown[] = [];
-    let failedEarly = false;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      head.push(value);
-      const t = (value as { type: string }).type;
-      if (t === "error") {
-        failedEarly = !answer.trim();
-        break;
+    // Forward parts as they arrive. Answer text is held until the end (see `release`), so a failure at any
+    // point before the answer is complete can still be handed to the next backend.
+    let sawError = false;
+    let answerSent = false;
+    try {
+      const reader = ui.getReader();
+      for (;;) {
+        const { done, value } = await Promise.race([reader.read(), aborted]);
+        if (done) break;
+        const part = value as Part;
+        const t = part.type;
+        if (t === "error") {
+          sawError = true;
+          break;
+        }
+        if (!sawUseful && (t === "tool-input-start" || t === "tool-input-available" || t === "tool-output-available" || t === "text-delta" || t === "text-start")) {
+          sawUseful = true;
+        }
+        if (t === "text-start" || t === "text-delta" || t === "text-end") answerSent = true;
+        emit(part);
       }
-      if (t === "text-delta" || t === "tool-input-start" || t === "tool-input-available") break;
+      if (sawError || timedOut) await reader.cancel().catch(() => undefined);
+    } catch (error) {
+      sawError = true;
+      failure ??= error;
+    } finally {
+      clearTimeout(noOutputTimer);
+      clearTimeout(totalTimer);
     }
-    if (failedEarly) {
-      await reader.cancel().catch(() => undefined);
+    const ms = Date.now() - started;
+    if (sawError || timedOut || failure || !answer.trim()) {
+      failed = true;
       if (backend.provider === "thesys" && isQuotaError(failure)) markQuotaExhausted();
-      lastFailure = failure;
-      console.error("[chat] provider=" + backend.provider + " failed before first byte: " + describe(failure));
-      return null;
+      lastFailure = failure ?? new Error(timedOut ? "timeout" : "empty answer");
+      console.error(
+        "[chat] provider=" + backend.provider + " failed (" + (timedOut ? "timeout" : sawError || failure ? "error" : "empty") +
+          ", useful-output=" + sawUseful + ", answer-sent=" + answerSent + ", ms=" + ms + "): " + describe(failure),
+      );
+      // The answer text is only released at the finish, so nothing of a failed answer reached the browser.
+      return answerSent && !sawError && !timedOut ? true : false;
     }
-    console.log("[chat] provider=" + backend.provider + " model=" + backend.modelId + " first-part ms=" + (Date.now() - started));
-    const rest = new ReadableStream({
-      start(controller) {
-        for (const v of head) controller.enqueue(v);
-      },
-      async pull(controller) {
-        const { done, value } = await reader.read();
-        if (done) controller.close();
-        else controller.enqueue(value);
-      },
-      cancel(reason) {
-        return reader.cancel(reason);
-      },
-    });
-    return createUIMessageStreamResponse({
-      stream: rest as typeof ui,
-      headers: { "x-llm-provider": backend.provider, "x-llm-model": backend.modelId },
-    });
+    console.log("[chat] provider=" + backend.provider + " model=" + backend.modelId + " answered ms=" + ms);
+    return true;
   }
+
 }
 
 /** Short, key-free description of a provider error for the logs. */

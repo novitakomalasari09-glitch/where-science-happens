@@ -7,6 +7,7 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react
 import { GlobeFallback } from "@/components/hero-globe-fallback";
 import { StarterPreview } from "@/components/starter-preview";
 import { ArrowRightIcon } from "@/components/ui/icons";
+import { VoteLink } from "@/components/vote-link";
 import { useI18n } from "@/lib/i18n/context";
 import { STARTERS } from "@/lib/starters";
 
@@ -170,6 +171,10 @@ export function WelcomeHero() {
           {t.monid.heroLink} →
         </a>
       </section>
+
+      <p className="prd-hero__vote prd-enter" style={{ ["--prd-enter-index" as string]: 8 }}>
+        <VoteLink variant="hero" />
+      </p>
 
       <p className="prd-hero__credit prd-enter" style={{ ["--prd-enter-index" as string]: 8 }}>
         {t.hero.credit} · {t.hero.dataLabel}{" "}

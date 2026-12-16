@@ -6,6 +6,7 @@ import { AppWordmark } from "@/components/app-wordmark";
 import { HomeButton } from "@/components/home-button";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ToolTimeline } from "@/components/tool-timeline";
+import { VoteLink } from "@/components/vote-link";
 import { WelcomeHero } from "@/components/welcome-hero";
 import { intelligentLightTheme, openuiLightTheme } from "@/lib/design/tokens";
 import { getUiLanguage, LanguageProvider, useI18n } from "@/lib/i18n/context";
@@ -145,6 +146,7 @@ function Chat({ storage }: { storage?: ChatStorage }) {
                 OpenAlex
               </a>
             </span>
+            <VoteLink variant="sidebar" />
           </AgentInterface.SidebarFooter>
           <AgentInterface.MobileHeader
             agentName={
@@ -153,7 +155,12 @@ function Chat({ storage }: { storage?: ChatStorage }) {
                 <AppWordmark compact />
               </span>
             }
-            actions={<LanguageToggle />}
+            actions={
+              <span className="prd-header-actions">
+                <VoteLink />
+                <LanguageToggle />
+              </span>
+            }
           />
           <AgentInterface.ThreadHeader
             showChatTitle
@@ -163,7 +170,12 @@ function Chat({ storage }: { storage?: ChatStorage }) {
                 <AppWordmark compact />
               </span>
             }
-            end={<LanguageToggle />}
+            end={
+              <span className="prd-header-actions">
+                <VoteLink />
+                <LanguageToggle />
+              </span>
+            }
           />
           <AgentInterface.Welcome>
             <WelcomeHero />

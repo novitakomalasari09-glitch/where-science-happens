@@ -22,7 +22,7 @@ const sourceSerif = Source_Serif_4({
 export const metadata: Metadata = {
   title: "Where Science Happens · World Research Map",
   description:
-    "Ask where, who leads and how research on any topic has changed: answers come as interactive maps and charts built from OpenAlex open data. In English and Bahasa Indonesia.",
+    "Ask where, who leads and how research on any topic has changed: answers come as interactive maps and charts built from OpenAlex open data, plus live news, YouTube videos and Reddit + X discussion from the web via Monid. In English and Bahasa Indonesia.",
 };
 
 export const viewport: Viewport = {

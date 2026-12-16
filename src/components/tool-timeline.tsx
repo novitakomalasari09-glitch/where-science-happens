@@ -84,7 +84,8 @@ function rowFor(activity: ToolActivity, i18n: I18n): { state: RowState; label: s
     const detail = [topic, country ? i18n.country(country) : "", counts, via].filter(Boolean).join(" · ");
     if (activity.status === "streaming" || activity.status === "executing") return { state: "running", label: t.news.tlFetching, detail };
     if (activity.status === "error" || (res && typeof res.error === "string" && res.error)) return { state: "failed", label: t.news.tlUnavailable, detail: topic };
-    if (res && res.news_count === 0 && res.video_count === 0) return { state: "done", label: t.news.tlUnavailable, detail: topic };
+    if (res && (res as { pending?: unknown }).pending !== true && res.news_count === 0 && res.video_count === 0)
+      return { state: "done", label: t.news.tlUnavailable, detail: topic };
     return { state: "done", label: t.news.tlDone, detail };
   }
   if (activity.toolName === "discussion_pulse") {
@@ -92,7 +93,9 @@ function rowFor(activity: ToolActivity, i18n: I18n): { state: RowState; label: s
     const topic = input && typeof input.search_terms === "string" ? "“" + input.search_terms.trim() + "”" : "";
     const res = parseResult(activity) as (ResearchResult & { reddit_threads?: unknown; x_posts?: unknown; pending?: unknown; sources?: unknown }) | null;
     const via = res && Array.isArray(res.sources) ? res.sources.join(", ") : "";
-    const counts = res && res.pending === true ? t.pulse.loading : res && typeof res.reddit_threads === "number" && typeof res.x_posts === "number" ? t.pulse.counts(res.reddit_threads, res.x_posts) : "";
+    // pending=true: the tool answered before Monid finished; the card loads the result itself, so the
+    // finished row shows the topic instead of a stale "Reading…" detail.
+    const counts = res && res.pending === true ? "" : res && typeof res.reddit_threads === "number" && typeof res.x_posts === "number" ? t.pulse.counts(res.reddit_threads, res.x_posts) : "";
     const detail = [topic, counts, via].filter(Boolean).join(" · ");
     if (activity.status === "streaming" || activity.status === "executing") return { state: "running", label: t.pulse.tlFetching, detail: topic };
     if (activity.status === "error" || (res && typeof res.error === "string" && res.error)) return { state: "failed", label: t.pulse.tlUnavailable, detail: topic };
