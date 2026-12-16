@@ -37,7 +37,7 @@ async function monidFetch(path: string, init: RequestInit, timeoutMs: number): P
 
 // ── spending guard ──────────────────────────────────────────────────────────
 // Paid endpoints are skipped (free ones still run) when this instance has spent its daily cap or
-// the workspace balance is below a floor. Defaults: $0.10 per day per instance, $0.40 floor.
+// the workspace balance is below a floor. Defaults: $0.20 per day per instance, $0.40 floor.
 
 type Guard = { day: string; spent: number; balance: number | null; balanceAt: number };
 const gg = globalThis as typeof globalThis & { __prdMonidGuard?: Guard };
@@ -66,7 +66,7 @@ async function paidAllowed(price: number): Promise<boolean> {
     guard.day = today();
     guard.spent = 0;
   }
-  const cap = Number(process.env.MONID_DAILY_CAP_USD || 0.1);
+  const cap = Number(process.env.MONID_DAILY_CAP_USD || 0.2);
   if (guard.spent + price > cap) return false;
   const floor = Number(process.env.MONID_MIN_BALANCE_USD || 0.4);
   const bal = await walletBalance();

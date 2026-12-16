@@ -84,7 +84,7 @@ A new topic costs about **$0.00012** (one news call; video, Reddit and X are fre
 
 - Every `/v1/run` carries `maxCost: 0.002`, so Monid refuses anything pricier than expected.
 - Results are cached per topic for 1 hour on the server (in-flight calls are shared) and on the CDN (`s-maxage=3600`). Misses are cached for 5 minutes.
-- Paid endpoints stop (free ones keep working) when an instance has spent `MONID_DAILY_CAP_USD` (default $0.10) in a day or the Monid wallet is below `MONID_MIN_BALANCE_USD` (default $0.40), checked with `GET /v1/wallet/balance` at most every 10 minutes.
+- Paid endpoints stop (free ones keep working) when an instance has spent `MONID_DAILY_CAP_USD` (default $0.20) in a day or the Monid wallet is below `MONID_MIN_BALANCE_USD` (default $0.40), checked with `GET /v1/wallet/balance` at most every 10 minutes.
 - The X search takes about 20 seconds, so the tool waits at most 9 seconds and lets the card finish loading on its own. The answer is never held up by the web layer.
 
 **Why it matters**
@@ -176,7 +176,7 @@ See [`.env.example`](.env.example). Placeholders only:
 | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Optional. An OpenAI-compatible provider (for example Nebius Token Factory). If `OPENAI_API_KEY` is set it is used instead of the Gateway |
 | `OPENALEX_API_KEY` | Free OpenAlex key for higher rate limits (the app also works without it, more slowly) |
 | `MONID_API_KEY` | Monid key for the live-web cards (news, videos, Reddit, X). Without it the Monid cards hide themselves |
-| `MONID_DAILY_CAP_USD`, `MONID_MIN_BALANCE_USD` | Optional spending guard for paid Monid endpoints (defaults $0.10 per day per instance, $0.40 wallet floor) |
+| `MONID_DAILY_CAP_USD`, `MONID_MIN_BALANCE_USD` | Optional spending guard for paid Monid endpoints (defaults $0.20 per day per instance, $0.40 wallet floor) |
 
 ## Project layout
 
