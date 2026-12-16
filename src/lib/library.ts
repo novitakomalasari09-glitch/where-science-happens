@@ -13,6 +13,7 @@ import { CountryDetail } from "@/components/genui/country-detail";
 import { RankingChart } from "@/components/genui/ranking-chart";
 import { TrendChart } from "@/components/genui/trend-chart";
 import { WorldMap } from "@/components/genui/world-map";
+import { LatestNews } from "@/components/genui/latest-news";
 import { LocalizedTextComponent, LocalizedTitleComponent } from "@/components/genui/localized-text";
 
 // No `slots`: intelligent-ui types every `children` prop as `Node` (z.any()), so any component is
@@ -20,7 +21,7 @@ import { LocalizedTextComponent, LocalizedTitleComponent } from "@/components/ge
 // ("Col has no content slot"), so our charts are added as plain components.
 export const library = baseLibrary.extend({
   components: {
-    add: [WorldMap, RankingChart, TrendChart, CountryDetail, CompareCountries],
+    add: [WorldMap, RankingChart, TrendChart, CountryDetail, CompareCountries, LatestNews],
     override: [LocalizedTitleComponent, LocalizedTextComponent],
   },
 });
@@ -42,7 +43,8 @@ const researchRules: string[] = [
   "Always pass the exact data_ref from the matching tool result: research_by_country refs for WorldMap and RankingChart, research_trend refs for TrendChart, research_country_detail refs for CountryDetail, research_compare refs for CompareCountries.",
   "Never type numbers yourself; the charts show them. Numbers in text may only be copied verbatim from the tool's headline.",
   "If the tool returns no_data or error, say so plainly; do not guess.",
-  "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart.",
+  "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart, then the LatestNews panel.",
+  "LATEST NEWS (Monid): after the research tool, also call latest_news once with the same English search_terms. Then, as the LAST item of the root Col, add news = LatestNews(topic, topicLabel, lang), where topic is the English search_terms (never translated) and topicLabel is the topic in the user's language. If latest_news is unavailable, still add LatestNews; it hides itself when there is nothing to show.",
 ];
 
 // Real data_refs and headlines (December 2026), so these examples render if copied; in answers always use

@@ -69,6 +69,22 @@ type RowState = "running" | "done" | "failed";
 
 function rowFor(activity: ToolActivity, i18n: I18n): { state: RowState; label: string; detail: string } {
   const { t } = i18n;
+  if (activity.toolName === "latest_news") {
+    const input = activity.input as { search_terms?: unknown } | undefined;
+    const topic = input && typeof input.search_terms === "string" ? "“" + input.search_terms.trim() + "”" : "";
+    const res = parseResult(activity) as (ResearchResult & { news_count?: unknown; video_count?: unknown }) | null;
+    const counts =
+      res && typeof res.news_count === "number"
+        ? [t.news.newsCount(res.news_count), typeof res.video_count === "number" && res.video_count > 0 ? t.news.videoCount(res.video_count) : ""]
+            .filter(Boolean)
+            .join(" · ")
+        : "";
+    const detail = [topic, counts].filter(Boolean).join(" · ");
+    if (activity.status === "streaming" || activity.status === "executing") return { state: "running", label: t.news.tlFetching, detail };
+    if (activity.status === "error" || (res && typeof res.error === "string" && res.error)) return { state: "failed", label: t.news.tlUnavailable, detail: topic };
+    if (res && res.news_count === 0 && res.video_count === 0) return { state: "done", label: t.news.tlUnavailable, detail: topic };
+    return { state: "done", label: t.news.tlDone, detail };
+  }
   const isResearch = RESEARCH_TOOLS.has(activity.toolName);
   const result = parseResult(activity);
   const args = isResearch ? describeArgs(activity, result, i18n) : "";

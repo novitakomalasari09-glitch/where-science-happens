@@ -228,6 +228,10 @@
     "CompareCountries": {
       "signature": "CompareCountries(dataRef: string, title?: string, topicLabel?: string, lang?: \"en\" | \"id\")",
       "description": "Side-by-side comparison of 2–4 countries for a topic: a multi-line chart of papers per year and per-country totals, growth over full years and peak year. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_compare, copied exactly."
+    },
+    "LatestNews": {
+      "signature": "LatestNews(topic: string, topicLabel?: string, lang?: \"en\" | \"id\")",
+      "description": "Panel of 3-5 recent news articles and popular YouTube videos about a research topic, fetched live through Monid (web/news search). topic is the English search_terms used for the research tool. topicLabel is the topic in the user's language. lang is the language of the user's question. Put it last in the answer, below the chart."
     }
   },
   "componentGroups": [
@@ -735,6 +739,9 @@
       },
       "CompareCountries": {
         "$ref": "#/$defs/CompareCountries"
+      },
+      "LatestNews": {
+        "$ref": "#/$defs/LatestNews"
       }
     },
     "required": [
@@ -794,7 +801,8 @@
       "RankingChart",
       "TrendChart",
       "CountryDetail",
-      "CompareCountries"
+      "CompareCountries",
+      "LatestNews"
     ],
     "additionalProperties": false,
     "$defs": {
@@ -2615,6 +2623,29 @@
         ],
         "additionalProperties": false,
         "description": "Side-by-side comparison of 2–4 countries for a topic: a multi-line chart of papers per year and per-country totals, growth over full years and peak year. Data is loaded from OpenAlex by dataRef; never pass numbers. dataRef is the data_ref returned by research_compare, copied exactly."
+      },
+      "LatestNews": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "topicLabel": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "id"
+            ]
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false,
+        "description": "Panel of 3-5 recent news articles and popular YouTube videos about a research topic, fetched live through Monid (web/news search). topic is the English search_terms used for the research tool. topicLabel is the topic in the user's language. lang is the language of the user's question. Put it last in the answer, below the chart."
       }
     },
     "functions": {
@@ -4217,7 +4248,8 @@
       "Always pass the exact data_ref from the matching tool result: research_by_country refs for WorldMap and RankingChart, research_trend refs for TrendChart, research_country_detail refs for CountryDetail, research_compare refs for CompareCountries.",
       "Never type numbers yourself; the charts show them. Numbers in text may only be copied verbatim from the tool's headline.",
       "If the tool returns no_data or error, say so plainly; do not guess.",
-      "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart.",
+      "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart, then the LatestNews panel.",
+      "LATEST NEWS (Monid): after the research tool, also call latest_news once with the same English search_terms. Then, as the LAST item of the root Col, add news = LatestNews(topic, topicLabel, lang), where topic is the English search_terms (never translated) and topicLabel is the topic in the user's language. If latest_news is unavailable, still add LatestNews; it hides itself when there is nothing to show.",
       "Compose the answer like a page, not a form letter: a Title, a short Text, then a mix of blocks that show the content. Row, Grid and Carousel to set things side by side; Badge rows for quick facts; Card only to group a block; Popover for an aside.",
       "Use Image only with a URL the user or a tool gave in this conversation. Never write an image URL yourself, even for a famous place or product: it will often be wrong. Without a URL, show the subject with an Icon, Badges or an Svg drawing instead.",
       "Spacing is a system with three tiers that always nest: inner (gap 1-2, 4-8px) for a title with its subtitle, tags or line; group (gap 3-4, 12-16px) between blocks inside a Card or grid cell; section (24px) between the blocks of the page. Leave gap unset on the page's root Col and on a Card's own contents: the app applies these tiers. Set it on a Row, a Grid or an inner Col. Never use one gap for everything, and never a gap larger than the section gap.",

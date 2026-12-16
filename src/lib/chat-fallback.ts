@@ -1,6 +1,7 @@
 
 import { buildFallbackAnswer } from "@/lib/fallback-answer";
 import type { Lang } from "@/lib/i18n/languages";
+import { ensureLatestNews } from "@/lib/monid/inject";
 
 /** Text of the newest user message. */
 export function lastUserText(messages: { role: string; parts?: { type: string; text?: string }[] }[]): string {
@@ -97,7 +98,8 @@ export async function fallbackResponse(question: string, lang: Lang): Promise<Re
   try {
     const fb = await buildFallbackAnswer(question, lang);
     if (!fb) return null;
-    return textResponse(fb.lang);
+    // Rule-based path: the Latest news panel (Monid) is added deterministically.
+    return textResponse(ensureLatestNews(fb.lang, lang));
   } catch (error) {
     console.error("fallback answer failed:", error instanceof Error ? error.message : error);
     return null;

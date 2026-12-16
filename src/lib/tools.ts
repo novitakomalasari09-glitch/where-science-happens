@@ -12,6 +12,7 @@ import { getCompare, type ResearchCompare } from "@/lib/openalex/compare";
 import { getCountryDetail, type ResearchCountryDetail } from "@/lib/openalex/detail";
 import { encodeCompareRef, encodeDataRef, encodeDetailRef, encodeTrendRef } from "@/lib/openalex/ref";
 import { getResearchTrend, type ResearchTrend } from "@/lib/openalex/trend";
+import { getLatestNews } from "@/lib/monid/client";
 
 // ── Shared ──────────────────────────────────────────────────────────────────
 
@@ -447,12 +448,39 @@ const researchCompare = tool({
   execute: (input, { abortSignal }) => executeResearchCompare(input, abortSignal),
 });
 
+// ── latest_news (Monid) ─────────────────────────────────────────────────────
+
+const latestNews = tool({
+  description:
+    "Get the latest news articles and popular YouTube videos about a research topic from the live web, through Monid " +
+    "(agent tool gateway: news search + YouTube search). Call it once AFTER the research tool, with the same English " +
+    "search_terms. The LatestNews panel loads the items itself, so never copy headlines into the answer. " +
+    "Returns available (false when Monid is unavailable; the panel then hides itself), news_count and video_count.",
+  inputSchema: z.object({
+    search_terms: searchTermsInput,
+    language: languageInput,
+  }),
+  execute: async ({ search_terms }) => {
+    const data = await getLatestNews(search_terms).catch(() => null);
+    return {
+      available: !!data,
+      topic: search_terms,
+      news_count: data?.news.length ?? 0,
+      video_count: data?.videos.length ?? 0,
+      news_titles: (data?.news ?? []).slice(0, 5).map((n) => n.title),
+      via: "Monid",
+      sources: data?.sources ?? [],
+    };
+  },
+});
+
 /** Tools that run on our own server and work with any LLM provider. OpenAlex is the only data source. */
 export const ownTools = {
   research_by_country: researchByCountry,
   research_trend: researchTrend,
   research_country_detail: researchCountryDetail,
   research_compare: researchCompare,
+  latest_news: latestNews,
 } as const;
 
 /** Gateway mode uses the same tools (no hosted search: OpenAlex is the only data source). */

@@ -19,6 +19,7 @@ import { slimPromptSpec } from "@/lib/prompt-slim";
 import { rateLimit } from "@/lib/rate-limit";
 import { appTools, ownTools } from "@/lib/tools";
 import { buildFallbackAnswer } from "@/lib/fallback-answer";
+import { ensureLatestNews } from "@/lib/monid/inject";
 import {
   cacheGet,
   cacheSet,
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
 
   // Same question + language answered before: replay it, no model call, no quota used.
   const cached = questionText ? cacheGet(questionText, lang) : null;
-  if (cached) return withHeaders(textResponse(cached), { "x-llm-provider": "cache" });
+  if (cached) return withHeaders(textResponse(ensureLatestNews(cached, lang)), { "x-llm-provider": "cache" });
 
   const backends: Backend[] = [];
   if (direct) {
@@ -160,8 +161,9 @@ export async function POST(req: Request) {
       ? generateSystemPrompt(slimPromptSpec(library, promptOptions))
       : generateSystemPrompt({ cloud: true, ...slimPromptSpec(library, promptOptions) })) +
     hint +
-    "\n\nTool budget: call exactly ONE research tool for the question (research_compare for comparisons), " +
-    "then immediately write the OpenUI Lang answer with the matching card. Do not call more tools.";
+    "\n\nTool budget: first call exactly ONE research tool for the question (research_compare for comparisons), " +
+    "then call latest_news once (Monid: recent news and videos about the topic), then write the OpenUI Lang answer " +
+    "with the matching card and the LatestNews panel. Do not call more tools.";
 
   let lastFailure: unknown = null;
   for (const backend of backends) {
@@ -186,9 +188,22 @@ export async function POST(req: Request) {
       messages: modelMessages,
       // Gateway search tools only work with a Gateway key, so direct mode uses only our own tools.
       tools: direct ? ownTools : appTools,
-      stopWhen: stepCountIs(4),
-      // Paid models: after the first tool step, tools are off so the next step must be the answer.
-      ...(paid ? { prepareStep: ({ stepNumber }: { stepNumber: number }) => (stepNumber >= 1 ? { activeTools: [] as (keyof typeof ownTools)[] } : {}) } : {}),
+      stopWhen: stepCountIs(5),
+      // Paid models: the first tool step runs the research tool; the second may run latest_news (Monid).
+      // After that, tools are off so the next step must be the answer. (Some models keep calling tools instead.)
+      ...(paid
+        ? {
+            prepareStep: ({ stepNumber, steps }: { stepNumber: number; steps: { toolCalls?: { toolName: string }[] }[] }) => {
+              if (stepNumber >= 2) return { activeTools: [] as (keyof typeof ownTools)[] };
+              const called = steps.flatMap((st) => (st.toolCalls ?? []).map((c) => c.toolName));
+              // latest_news already used: no third tool step.
+              if (called.includes("latest_news")) return { activeTools: [] as (keyof typeof ownTools)[] };
+              // After the research tool, only latest_news stays available.
+              if (called.length > 0) return { activeTools: ["latest_news"] as (keyof typeof ownTools)[] };
+              return {};
+            },
+          }
+        : {}),
       maxRetries: 0,
       maxOutputTokens: backend.provider === "thesys" ? 1200 : 2400,
       ...(backend.gatewayReasoning ? { reasoning: "low" as const } : {}),
@@ -216,7 +231,7 @@ export async function POST(req: Request) {
     // Watch the model stream: log token usage, cache the finished answer, and note failures.
     let answer = "";
     let failure: unknown = null;
-    // Paid models: hold the answer text until the model finishes, check that it renders, and swap in
+    // Hold the answer text until the model finishes (all backends, so the LatestNews panel can be added), check that it renders, and swap in
     // the rule-based answer if it is empty or broken. Tool progress still streams right away.
     const held: unknown[] = [];
     let heldText = "";
@@ -232,13 +247,14 @@ export async function POST(req: Request) {
         text = fb?.lang ?? sorryLang(lang);
         console.error("[chat] provider=" + backend.provider + " answer unusable (" + heldText.length + " chars), sent " + (fb ? "rule answer" : "notice"));
       }
-      if (text === heldText) for (const part of held) controller.enqueue(part as never);
+      const withNews = ensureLatestNews(text, lang);
+      if (withNews === heldText) for (const part of held) controller.enqueue(part as never);
       else {
         controller.enqueue({ type: "text-start", id: "answer" } as never);
-        controller.enqueue({ type: "text-delta", id: "answer", text } as never);
+        controller.enqueue({ type: "text-delta", id: "answer", text: withNews } as never);
         controller.enqueue({ type: "text-end", id: "answer" } as never);
       }
-      answer = fixed !== null ? text : "";
+      answer = fixed !== null ? withNews : "";
       held.length = 0;
       heldText = "";
     };
@@ -247,17 +263,17 @@ export async function POST(req: Request) {
         async transform(part, controller) {
           const p = part as { type: string; text?: string; error?: unknown };
           if (p.type === "error") failure = p.error ?? new Error("stream error");
-          if (paid && (p.type === "text-start" || p.type === "text-delta" || p.type === "text-end")) {
+          if (p.type === "text-start" || p.type === "text-delta" || p.type === "text-end") {
             if (p.type === "text-delta" && typeof p.text === "string") heldText += p.text;
             held.push(part);
             return;
           }
           if (p.type === "text-delta" && typeof p.text === "string") answer += p.text;
-          if (paid && p.type === "finish" && !failure) await release(controller);
+          if (p.type === "finish" && !failure) await release(controller);
           controller.enqueue(part);
         },
         async flush(controller) {
-          if (paid && !failure) await release(controller);
+          if (!failure) await release(controller);
           try {
             const u = await result.usage;
             console.log(

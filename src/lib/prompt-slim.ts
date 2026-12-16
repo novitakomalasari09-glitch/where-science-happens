@@ -24,9 +24,10 @@ const KEEP_COMPONENTS = new Set([
   "TrendChart",
   "CountryDetail",
   "CompareCountries",
+  "LatestNews",
 ]);
 
-const OUR_RULE_COUNT = 11;
+const OUR_RULE_COUNT = 12;
 const OUR_EXAMPLE_COUNT = 5;
 
 const refName = (node: unknown): string[] => {
