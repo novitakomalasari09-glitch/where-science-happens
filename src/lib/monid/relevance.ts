@@ -31,6 +31,11 @@ const OFF_TOPIC: string[][] = [
 /** Names that merely contain a topic word but mean something else (GrapheneOS is a phone OS). */
 const LOOKALIKES: Record<string, string[]> = { graphene: ["grapheneos", "graphene os"] };
 
+/** Other meanings of a topic word (crime, sport...): "assault and battery" is not battery research. */
+const OTHER_SENSES: Record<string, string[]> = {
+  battery: ["assault and battery", "sexual battery", "aggravated battery", "domestic battery", "charged with", "arrested", "police"],
+};
+
 const norm = (s: string) =>
   s
     .toLowerCase()
@@ -82,6 +87,7 @@ export function relevanceScore(topic: string, title: string, extra = ""): number
   if (!words.length) return 1;
   let all = title + " " + extra;
   if (offTopicHit(all, topic)) return 0;
+  for (const w of words) for (const sense of OTHER_SENSES[w] ?? []) if (hasPhrase(all, sense)) return 0;
   // Posted in a look-alike community (e.g. r/GrapheneOS for "graphene"): not about the topic.
   const extraName = norm(extra).replace(/\s+/g, "");
   for (const w of words) for (const look of LOOKALIKES[w] ?? []) if (extraName.includes(look.replace(/\s+/g, ""))) return 0;

@@ -74,7 +74,7 @@ function rowFor(activity: ToolActivity, i18n: I18n): { state: RowState; label: s
     const topic = input && typeof input.search_terms === "string" ? "“" + input.search_terms.trim() + "”" : "";
     const res = parseResult(activity) as (ResearchResult & { news_count?: unknown; video_count?: unknown }) | null;
     const counts =
-      res && typeof res.news_count === "number"
+      res && (res as { pending?: unknown }).pending !== true && typeof res.news_count === "number"
         ? [t.news.newsCount(res.news_count), typeof res.video_count === "number" && res.video_count > 0 ? t.news.videoCount(res.video_count) : ""]
             .filter(Boolean)
             .join(" · ")
