@@ -2,7 +2,7 @@
 
 **Ask where the world does research. Get a map, not a wall of text.**
 
-Where Science Happens answers questions like *"Where is renewable energy research happening?"*, *"Siapa yang memimpin riset kecerdasan buatan?"* or *"Compare malaria research in Indonesia, Malaysia and Vietnam"* with interactive maps, rankings, trend charts, country profiles and comparisons. Every number comes from [OpenAlex](https://openalex.org) open data. It works in English and Bahasa Indonesia.
+Where Science Happens answers questions like *"Where is renewable energy research happening?"*, *"Siapa yang memimpin riset kecerdasan buatan?"* or *"Compare malaria research in Indonesia, Malaysia and Vietnam"* with interactive maps, rankings, trend charts, country profiles and comparisons. Every number comes from [OpenAlex](https://openalex.org) open data, and [Monid](https://monid.ai) adds the live web around it: latest news, YouTube, Reddit and X discussion, and local news per country. It works in English and Bahasa Indonesia.
 
 Built with [OpenUI](https://openui.com) for the **Burn The Chat** buildathon, **Application track**.
 
@@ -27,6 +27,63 @@ The chat is only the way in. The model never writes a paragraph of numbers; it c
 5. **Taps go back into the conversation.** "View details" on a map or ranking row uses OpenUI's `useTriggerAction` to ask for that country's profile with the same filters. The assistant answers with a `CountryDetail` screen. Filter chips on each card re-query the same API directly (no model round trip) and are cached in the browser.
 
 The result: each answer is the right screen for the question, and you can tap through it instead of typing again.
+
+## How we use Monid
+
+[Monid](https://monid.ai) is the live-web layer. OpenAlex tells you where research is *published*; Monid tells you what the world is *saying about it right now*: news, videos, and public discussion. One Monid API key and one balance give the agent four kinds of web data, so we did not have to sign up for, pay for or maintain four scrapers.
+
+**What you see in an answer**
+
+- **Latest news panel** (`LatestNews`): 5 recent news articles and 3 popular YouTube videos about the topic.
+- **Discussion pulse card** (`DiscussionPulse`): which Reddit communities discuss the topic, the top threads, and the most-engaged X posts this month, with likes, reposts and views.
+- **Country drill-down**: tap a country on the map and the callout loads local news about that field in that country (Monid news search, country-scoped). A one-country question ("Fisheries research in Indonesia") gets a local-news panel instead of global news.
+- **Visible tool calls**: the tool timeline shows each Monid tool the model called, with the endpoints used. Every Monid card ends with a receipt (`crawl4ai/google/news · $0.00012 · 2.6 s`), so you can see exactly what Monid did and what it cost.
+
+**How it flows**
+
+```mermaid
+flowchart LR
+  Q[User question] --> M[Model]
+  M -->|1. research tool| OA[(OpenAlex)]
+  M -->|2. latest_news + discussion_pulse in one step| T[Our Monid tools]
+  T -->|POST /v1/run, maxCost 0.002| MO{{Monid}}
+  MO --> N[Google News]
+  MO --> Y[YouTube]
+  MO --> R[Reddit]
+  MO --> X[X]
+  M -->|3. OpenUI Lang| UI["WorldMap + LatestNews + DiscussionPulse"]
+  UI -->|cards fetch /api/news, /api/pulse| T
+  UI -->|tap a country| T
+```
+
+1. The model calls one OpenAlex research tool, then the two Monid tools (`latest_news`, `discussion_pulse`) with the same English search terms. It decides whether the question is about one country and passes `country` to `latest_news` when it is.
+2. The tools return only counts, titles and the endpoints used, so the model knows what exists without copying headlines or posts into the answer.
+3. The model writes OpenUI Lang with the research card plus `LatestNews(topic, topicLabel, lang, country?)` and `DiscussionPulse(topic, topicLabel, lang)`. If it forgets one, the server adds it from the research card's `data_ref` (so the topic can never be wrong).
+4. The cards fetch their items from `/api/news` and `/api/pulse`, which call Monid (or return the cached result from the tool call). A card hides itself if Monid has nothing.
+
+**Endpoints (pinned, free first)**
+
+We picked endpoints once with Monid's `POST /v1/discover` and `POST /v1/inspect` (both free), then pinned them in `src/lib/monid/client.ts` so every question has a known cost. Each step falls through to the next only when the previous one returns nothing.
+
+| Data | Endpoint chain (provider + endpoint) | Price per call |
+| --- | --- | --- |
+| News (global or country) | `crawl4ai /google/news` → `litescrape /google/news` | $0.00012 → $0.00015 |
+| YouTube videos | `sft /free/youtube/search` → `litescrape /youtube/search` | free → $0.00015 |
+| Reddit threads | `sft /free/reddit/search` (this month, then this year) → `litescrape /reddit/search` | free → $0.00015 |
+| X posts | `sft /free/x/search` | free |
+
+A new topic costs about **$0.00012** (one news call; video, Reddit and X are free). A country drill-down adds one more news call. Repeat topics cost nothing.
+
+**Budget guard**
+
+- Every `/v1/run` carries `maxCost: 0.002`, so Monid refuses anything pricier than expected.
+- Results are cached per topic for 1 hour on the server (in-flight calls are shared) and on the CDN (`s-maxage=3600`). Misses are cached for 5 minutes.
+- Paid endpoints stop (free ones keep working) when an instance has spent `MONID_DAILY_CAP_USD` (default $0.10) in a day or the Monid wallet is below `MONID_MIN_BALANCE_USD` (default $0.40), checked with `GET /v1/wallet/balance` at most every 10 minutes.
+- The X search takes about 20 seconds, so the tool waits at most 9 seconds and lets the card finish loading on its own. The answer is never held up by the web layer.
+
+**Why it matters**
+
+A map of papers shows where research happens. Pairing it with today's news, local headlines and the communities discussing the topic shows why it matters there and who cares, which is what a student, journalist or policy team needs next. Monid makes this one small, predictable tool layer instead of four integrations, and the receipts keep the agent's tool use honest and visible.
 
 ## Features per view
 
@@ -80,7 +137,7 @@ On every card:
 - [Vercel AI SDK](https://ai-sdk.dev) with the OpenUI Gateway (free models) or any OpenAI-compatible provider
 - [Recharts](https://recharts.org), [react-simple-maps](https://www.react-simple-maps.io), [cobe](https://github.com/shuding/cobe) (welcome globe)
 - [Zod](https://zod.dev) for tool and prop schemas
-- Data: [OpenAlex](https://openalex.org) (CC0)
+- Data: [OpenAlex](https://openalex.org) (CC0); live web through [Monid](https://monid.ai) (news, YouTube, Reddit, X)
 
 ## Run it locally
 
@@ -106,6 +163,8 @@ See [`.env.example`](.env.example). Placeholders only:
 | `APP_ID`, `DEMO_USER_ID` | Optional names for this app's threads in OpenUI Cloud |
 | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` | Optional. An OpenAI-compatible provider (for example Nebius Token Factory). If `OPENAI_API_KEY` is set it is used instead of the Gateway |
 | `OPENALEX_API_KEY` | Free OpenAlex key for higher rate limits (the app also works without it, more slowly) |
+| `MONID_API_KEY` | Monid key for the live-web cards (news, videos, Reddit, X). Without it the Monid cards hide themselves |
+| `MONID_DAILY_CAP_USD`, `MONID_MIN_BALANCE_USD` | Optional spending guard for paid Monid endpoints (defaults $0.10 per day per instance, $0.40 wallet floor) |
 
 ## Project layout
 
@@ -114,6 +173,8 @@ src/lib/library.ts            OpenUI library.extend + prompt rules and examples
 src/lib/tools.ts              the four research tools (return data_ref + headline)
 src/lib/openalex/             OpenAlex client, data_ref encoding, cache, per-view queries
 src/app/api/research/*        routes the components fetch their numbers from
+src/lib/monid/                Monid client: pinned endpoints, receipts, cache, budget guard, card injection
+src/app/api/{news,pulse}      routes the Monid cards fetch from
 src/components/genui/         the five defineComponent views, filter chips, CSV
 src/lib/i18n/                 EN / ID dictionary and language handling
 docs/                         screenshots used in this README

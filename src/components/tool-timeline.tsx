@@ -79,11 +79,25 @@ function rowFor(activity: ToolActivity, i18n: I18n): { state: RowState; label: s
             .filter(Boolean)
             .join(" · ")
         : "";
-    const detail = [topic, counts].filter(Boolean).join(" · ");
+    const country = input && typeof (input as { country?: unknown }).country === "string" ? String((input as { country?: unknown }).country).toUpperCase() : "";
+    const via = res && Array.isArray((res as { sources?: unknown }).sources) ? ((res as { sources?: unknown[] }).sources ?? []).join(", ") : "";
+    const detail = [topic, country ? i18n.country(country) : "", counts, via].filter(Boolean).join(" · ");
     if (activity.status === "streaming" || activity.status === "executing") return { state: "running", label: t.news.tlFetching, detail };
     if (activity.status === "error" || (res && typeof res.error === "string" && res.error)) return { state: "failed", label: t.news.tlUnavailable, detail: topic };
     if (res && res.news_count === 0 && res.video_count === 0) return { state: "done", label: t.news.tlUnavailable, detail: topic };
     return { state: "done", label: t.news.tlDone, detail };
+  }
+  if (activity.toolName === "discussion_pulse") {
+    const input = activity.input as { search_terms?: unknown } | undefined;
+    const topic = input && typeof input.search_terms === "string" ? "“" + input.search_terms.trim() + "”" : "";
+    const res = parseResult(activity) as (ResearchResult & { reddit_threads?: unknown; x_posts?: unknown; pending?: unknown; sources?: unknown }) | null;
+    const via = res && Array.isArray(res.sources) ? res.sources.join(", ") : "";
+    const counts = res && res.pending === true ? t.pulse.loading : res && typeof res.reddit_threads === "number" && typeof res.x_posts === "number" ? t.pulse.counts(res.reddit_threads, res.x_posts) : "";
+    const detail = [topic, counts, via].filter(Boolean).join(" · ");
+    if (activity.status === "streaming" || activity.status === "executing") return { state: "running", label: t.pulse.tlFetching, detail: topic };
+    if (activity.status === "error" || (res && typeof res.error === "string" && res.error)) return { state: "failed", label: t.pulse.tlUnavailable, detail: topic };
+    if (res && res.pending !== true && res.reddit_threads === 0 && res.x_posts === 0) return { state: "done", label: t.pulse.tlUnavailable, detail: topic };
+    return { state: "done", label: t.pulse.tlDone, detail };
   }
   const isResearch = RESEARCH_TOOLS.has(activity.toolName);
   const result = parseResult(activity);

@@ -12,7 +12,8 @@ import { getCompare, type ResearchCompare } from "@/lib/openalex/compare";
 import { getCountryDetail, type ResearchCountryDetail } from "@/lib/openalex/detail";
 import { encodeCompareRef, encodeDataRef, encodeDetailRef, encodeTrendRef } from "@/lib/openalex/ref";
 import { getResearchTrend, type ResearchTrend } from "@/lib/openalex/trend";
-import { getLatestNews } from "@/lib/monid/client";
+import { getDiscussionPulse, getLatestNews } from "@/lib/monid/client";
+import { within } from "@/lib/monid/core";
 
 // ── Shared ──────────────────────────────────────────────────────────────────
 
@@ -454,20 +455,51 @@ const latestNews = tool({
   description:
     "Get the latest news articles and popular YouTube videos about a research topic from the live web, through Monid " +
     "(agent tool gateway: news search + YouTube search). Call it once AFTER the research tool, with the same English " +
-    "search_terms. The LatestNews panel loads the items itself, so never copy headlines into the answer. " +
+    "search_terms. For a one-country question also pass country (ISO2) to get local news from that country. " +
+    "The LatestNews panel loads the items itself, so never copy headlines into the answer. " +
     "Returns available (false when Monid is unavailable; the panel then hides itself), news_count and video_count.",
+  inputSchema: z.object({
+    search_terms: searchTermsInput,
+    country: z.string().optional().describe('Optional ISO2 country code for local news, e.g. "ID".'),
+    language: languageInput,
+  }),
+  execute: async ({ search_terms, country }) => {
+    const data = await within(getLatestNews(search_terms, country).catch(() => null), 12000);
+    return {
+      available: !!data,
+      topic: search_terms,
+      country: data?.country ?? null,
+      news_count: data?.news.length ?? 0,
+      video_count: data?.videos.length ?? 0,
+      news_titles: (data?.news ?? []).slice(0, 5).map((n) => n.title),
+      via: "Monid",
+      sources: data?.sources ?? [],
+    };
+  },
+});
+
+// ── discussion_pulse (Monid) ────────────────────────────────────────────────
+
+const discussionPulse = tool({
+  description:
+    "Find who is talking about a research topic right now: Reddit threads and communities plus the most-engaged X posts, " +
+    "through Monid (free Reddit + X search). Call it once AFTER the research tool, with the same English search_terms. " +
+    "The DiscussionPulse card loads the posts itself, so never copy posts into the answer. Returns counts and the top " +
+    "communities (pending=true when Monid is still collecting; the card finishes loading on its own).",
   inputSchema: z.object({
     search_terms: searchTermsInput,
     language: languageInput,
   }),
   execute: async ({ search_terms }) => {
-    const data = await getLatestNews(search_terms).catch(() => null);
+    // X search takes ~20 s; do not hold the answer for it. The card fetches the cached result later.
+    const data = await within(getDiscussionPulse(search_terms).catch(() => null), 9000);
     return {
-      available: !!data,
+      available: data !== null,
+      pending: data === undefined,
       topic: search_terms,
-      news_count: data?.news.length ?? 0,
-      video_count: data?.videos.length ?? 0,
-      news_titles: (data?.news ?? []).slice(0, 5).map((n) => n.title),
+      reddit_threads: data?.reddit.length ?? 0,
+      x_posts: data?.x.length ?? 0,
+      communities: (data?.communities ?? []).map((c) => "r/" + c.name),
       via: "Monid",
       sources: data?.sources ?? [],
     };
@@ -481,6 +513,7 @@ export const ownTools = {
   research_country_detail: researchCountryDetail,
   research_compare: researchCompare,
   latest_news: latestNews,
+  discussion_pulse: discussionPulse,
 } as const;
 
 /** Gateway mode uses the same tools (no hosted search: OpenAlex is the only data source). */

@@ -178,3 +178,127 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* ── Monid receipts ─────────────────────────────────────────────────────── */
+.prd-receipt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--prd-border);
+  font-size: 11px;
+  color: var(--prd-text-muted, #6b7280);
+}
+.prd-receipt__label a { color: inherit; font-weight: 700; }
+.prd-receipt__chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--prd-surface-2, rgba(109, 93, 252, 0.08));
+  border: 1px solid var(--prd-border);
+  font-variant-numeric: tabular-nums;
+}
+.prd-receipt__chip code { font-size: 11px; }
+.prd-receipt__total { margin-left: auto; font-weight: 600; }
+
+/* ── Discussion pulse ───────────────────────────────────────────────────── */
+.prd-pulse__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.prd-pulse__stats > div {
+  padding: 8px 10px;
+  border: 1px solid var(--prd-border);
+  border-radius: 12px;
+  background: var(--prd-surface);
+}
+.prd-pulse__stats dt { font-size: 11px; color: var(--prd-text-muted, #6b7280); }
+.prd-pulse__stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
+.prd-pulse__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.prd-pulse__col { min-width: 0; }
+.prd-pulse__bars { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.prd-pulse__bars li {
+  display: grid;
+  grid-template-columns: minmax(90px, 40%) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.prd-pulse__bars a { color: var(--prd-text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prd-pulse__bars a:hover { text-decoration: underline; }
+.prd-pulse__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff6a3d, #ff9f5a);
+  width: var(--w);
+  min-width: 6px;
+}
+.prd-pulse__posts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.prd-pulse__post {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--prd-border);
+  border-radius: 12px;
+  color: var(--prd-text);
+  text-decoration: none;
+  background: var(--prd-surface);
+}
+.prd-pulse__post:hover { border-color: var(--prd-text-muted, #9ca3af); }
+.prd-pulse__author { display: flex; gap: 6px; font-size: 12px; align-items: baseline; }
+.prd-pulse__author span { color: var(--prd-text-muted, #6b7280); }
+.prd-pulse__text {
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Map callout: local news (Monid) ────────────────────────────────────── */
+.prd-cnews { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--prd-border); }
+.prd-cnews__kicker { margin: 0 0 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--prd-text-muted, #6b7280); }
+.prd-cnews__badge {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--prd-border);
+  color: var(--prd-text);
+  text-transform: none;
+  text-decoration: none;
+}
+.prd-cnews__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.prd-cnews__list li { display: grid; gap: 2px; font-size: 13px; line-height: 1.35; }
+.prd-cnews__list a { color: var(--prd-text); text-decoration: none; }
+.prd-cnews__list a:hover { text-decoration: underline; }
+
+/* ── Landing: how Monid is used ─────────────────────────────────────────── */
+.prd-hero__monid {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 18px auto 0;
+  max-width: 720px;
+  padding: 12px 16px;
+  border: 1px solid var(--prd-border);
+  border-radius: 16px;
+  background: var(--prd-surface);
+  font-size: 13px;
+}
+.prd-hero__monid-title { display: flex; gap: 8px; align-items: center; margin: 0; }
+.prd-hero__monid-text { margin: 0; color: var(--prd-text-muted, #6b7280); line-height: 1.45; }
+.prd-hero__monid-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.prd-hero__monid-chips li { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--prd-border); font-size: 11px; }
+

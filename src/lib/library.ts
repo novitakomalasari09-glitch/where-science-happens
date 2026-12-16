@@ -13,6 +13,7 @@ import { CountryDetail } from "@/components/genui/country-detail";
 import { RankingChart } from "@/components/genui/ranking-chart";
 import { TrendChart } from "@/components/genui/trend-chart";
 import { WorldMap } from "@/components/genui/world-map";
+import { DiscussionPulse } from "@/components/genui/discussion-pulse";
 import { LatestNews } from "@/components/genui/latest-news";
 import { LocalizedTextComponent, LocalizedTitleComponent } from "@/components/genui/localized-text";
 
@@ -21,7 +22,7 @@ import { LocalizedTextComponent, LocalizedTitleComponent } from "@/components/ge
 // ("Col has no content slot"), so our charts are added as plain components.
 export const library = baseLibrary.extend({
   components: {
-    add: [WorldMap, RankingChart, TrendChart, CountryDetail, CompareCountries, LatestNews],
+    add: [WorldMap, RankingChart, TrendChart, CountryDetail, CompareCountries, LatestNews, DiscussionPulse],
     override: [LocalizedTitleComponent, LocalizedTextComponent],
   },
 });
@@ -34,7 +35,7 @@ const researchRules: string[] = [
   "Reply in the language of the user's question (Indonesian or English). The UI language hint below is only a fallback when the question's language is unclear. Set the tools' language input to that same language (\"id\" or \"en\").",
   "Always pass the last prop lang (\"id\" or \"en\") = the language of the user's question to WorldMap, RankingChart, TrendChart, CountryDetail and CompareCountries.",
   // Question type -> tool + component
-  "WHERE / which countries / map questions: call research_by_country, then render WorldMap(dataRef, title, topicLabel, lang).",
+  "WHERE / which countries / map questions, and bare topic questions (e.g. \"fisheries research 2020-2025\"): call research_by_country, then render WorldMap(dataRef, title, topicLabel, lang).",
   "WHO LEADS / top / ranking / most questions: call research_by_country, then render RankingChart(dataRef, title, topicLabel, lang).",
   "HOW HAS X CHANGED / trend / over time / growth questions: call research_trend (pass country as ISO2 when the user names one country, e.g. \"ID\"), then render TrendChart(dataRef, title, topicLabel, lang).",
   "TELL ME ABOUT <country> / country detail / profile questions, and 'View details' clicks: call research_country_detail with the country ISO2 code, then render CountryDetail(dataRef, title, topicLabel, lang). A 'View details' click carries a context with action show_country_detail, country, search_terms, from_year, to_year and open_access_only: pass those values unchanged.",
@@ -43,8 +44,8 @@ const researchRules: string[] = [
   "Always pass the exact data_ref from the matching tool result: research_by_country refs for WorldMap and RankingChart, research_trend refs for TrendChart, research_country_detail refs for CountryDetail, research_compare refs for CompareCountries.",
   "Never type numbers yourself; the charts show them. Numbers in text may only be copied verbatim from the tool's headline.",
   "If the tool returns no_data or error, say so plainly; do not guess.",
-  "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart, then the LatestNews panel.",
-  "LATEST NEWS (Monid): after the research tool, also call latest_news once with the same English search_terms. Then, as the LAST item of the root Col, add news = LatestNews(topic, topicLabel, lang), where topic is the English search_terms (never translated) and topicLabel is the topic in the user's language. If latest_news is unavailable, still add LatestNews; it hides itself when there is nothing to show.",
+  "Keep text short: one Title, at most one short Text line (the headline is a good choice), then the chart, then the LatestNews panel, then the DiscussionPulse card.",
+  "LIVE WEB (Monid): after the research tool, also call latest_news and discussion_pulse once each with the same English search_terms (for a one-country question pass country to latest_news). Then, as the LAST items of the root Col, add news = LatestNews(topic, topicLabel, lang) and pulse = DiscussionPulse(topic, topicLabel, lang), where topic is the English search_terms (never translated) and topicLabel is the topic in the user's language; for a one-country question add the ISO2 country as the 4th LatestNews argument. If a Monid tool is unavailable, still add its card; it hides itself when there is nothing to show.",
 ];
 
 // Real data_refs and headlines (December 2026), so these examples render if copied; in answers always use

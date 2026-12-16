@@ -3,19 +3,23 @@ import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
- * GET /api/news?topic=<english topic> -> { available, topic, news[], videos[], sources[] } via Monid.
- * Used by the LatestNews card. Always 200: when Monid is not configured, fails or finds nothing,
- * available=false and the card hides itself.
+ * GET /api/news?topic=<english topic>[&country=<ISO2>] -> latest news (+ popular videos) via Monid.
+ * With country: local news for a map drill-down (news only). Always 200: when Monid is not configured,
+ * fails or finds nothing, available=false and the card hides itself.
  */
 export async function GET(req: Request) {
   const limited = rateLimit(req, "news", 60);
   if (limited) return limited;
-  const topic = (new URL(req.url).searchParams.get("topic") ?? "").trim().slice(0, 120);
-  const empty = { available: false, topic, news: [], videos: [], sources: [] };
+  const params = new URL(req.url).searchParams;
+  const topic = (params.get("topic") ?? "").trim().slice(0, 120);
+  const countryRaw = (params.get("country") ?? "").trim();
+  const country = /^[A-Za-z]{2}$/.test(countryRaw) ? countryRaw.toUpperCase() : null;
+  const empty = { available: false, topic, country, news: [], videos: [], sources: [], receipts: [] };
   if (!topic || !monidConfigured()) return Response.json(empty, { headers: { "cache-control": "no-store" } });
-  const data = await getLatestNews(topic);
+  const data = await getLatestNews(topic, country);
   if (!data) return Response.json(empty, { headers: { "cache-control": "public, max-age=60" } });
   return Response.json(
     { available: true, ...data },

@@ -25,6 +25,7 @@ const KEEP_COMPONENTS = new Set([
   "CountryDetail",
   "CompareCountries",
   "LatestNews",
+  "DiscussionPulse",
 ]);
 
 const OUR_RULE_COUNT = 12;

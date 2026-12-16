@@ -17,6 +17,7 @@ import { localizeTitle, localizeTopic } from "@/lib/i18n/topic-lang";
 import type { CountryCount, ResearchByCountry } from "@/lib/openalex/types";
 
 import { ResearchCaption, ResearchError, yearRange } from "./research-caption";
+import { CountryNewsMini } from "./country-news-mini";
 import { detailActionPlan } from "./detail-action";
 import { useResearchData } from "./use-research-data";
 import { CsvButton, csvFilename, FilterBar, sharePct, useCsvHeader, useRefFilters } from "./card-controls";
@@ -392,6 +393,7 @@ export function WorldMapView({ dataRef, title, topicLabel }: WorldMapViewProps) 
                 {t.chart.details(selectedCountry.nameId)}
                 <ArrowRightIcon />
               </button>
+              <CountryNewsMini topic={data.query.search_terms} iso2={selectedCountry.iso2} />
             </>
           ) : selected ? (
             <>

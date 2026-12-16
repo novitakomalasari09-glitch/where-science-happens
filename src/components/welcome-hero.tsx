@@ -147,7 +147,31 @@ export function WelcomeHero() {
         })}
       </ul>
 
-      <p className="prd-hero__credit prd-enter" style={{ ["--prd-enter-index" as string]: 7 }}>
+      <section className="prd-hero__monid prd-enter" style={{ ["--prd-enter-index" as string]: 7 }} aria-label={t.monid.heroTitle}>
+        <p className="prd-hero__monid-title">
+          <a href="https://monid.ai" target="_blank" rel="noopener noreferrer" className="prd-news__badge">
+            {t.news.powered}
+          </a>
+          <strong>{t.monid.heroTitle}</strong>
+        </p>
+        <p className="prd-hero__monid-text">{t.monid.heroText}</p>
+        <ul className="prd-hero__monid-chips" aria-hidden="true">
+          <li>Google News</li>
+          <li>YouTube</li>
+          <li>Reddit</li>
+          <li>X</li>
+        </ul>
+        <a
+          className="prd-link"
+          href="https://github.com/novitakomalasari09-glitch/where-science-happens#how-we-use-monid"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t.monid.heroLink} →
+        </a>
+      </section>
+
+      <p className="prd-hero__credit prd-enter" style={{ ["--prd-enter-index" as string]: 8 }}>
         {t.hero.credit} · {t.hero.dataLabel}{" "}
         <a className="prd-link" href="https://openalex.org" target="_blank" rel="noopener noreferrer">
           OpenAlex

@@ -162,8 +162,10 @@ export async function POST(req: Request) {
       : generateSystemPrompt({ cloud: true, ...slimPromptSpec(library, promptOptions) })) +
     hint +
     "\n\nTool budget: first call exactly ONE research tool for the question (research_compare for comparisons), " +
-    "then call latest_news once (Monid: recent news and videos about the topic), then write the OpenUI Lang answer " +
-    "with the matching card and the LatestNews panel. Do not call more tools.";
+    "then call the Monid live-web tools once each with the same English search_terms: latest_news (recent news and videos; " +
+    "pass country for a one-country question) and discussion_pulse (who is talking about it on Reddit and X). Call both in the " +
+    "same step if you can. Then write the OpenUI Lang answer with the matching card, the LatestNews panel and the " +
+    "DiscussionPulse card. Do not call more tools.";
 
   let lastFailure: unknown = null;
   for (const backend of backends) {
@@ -188,19 +190,19 @@ export async function POST(req: Request) {
       messages: modelMessages,
       // Gateway search tools only work with a Gateway key, so direct mode uses only our own tools.
       tools: direct ? ownTools : appTools,
-      stopWhen: stepCountIs(5),
-      // Paid models: the first tool step runs the research tool; the second may run latest_news (Monid).
-      // After that, tools are off so the next step must be the answer. (Some models keep calling tools instead.)
+      stopWhen: stepCountIs(6),
+      // Paid models: the first tool step runs the research tool; the next steps may run the Monid tools
+      // (latest_news, discussion_pulse), each at most once. After that, tools are off so the next step must be
+      // the answer. (Some models keep calling tools instead.)
       ...(paid
         ? {
             prepareStep: ({ stepNumber, steps }: { stepNumber: number; steps: { toolCalls?: { toolName: string }[] }[] }) => {
-              if (stepNumber >= 2) return { activeTools: [] as (keyof typeof ownTools)[] };
+              const none = { activeTools: [] as (keyof typeof ownTools)[] };
+              if (stepNumber >= 3) return none;
               const called = steps.flatMap((st) => (st.toolCalls ?? []).map((c) => c.toolName));
-              // latest_news already used: no third tool step.
-              if (called.includes("latest_news")) return { activeTools: [] as (keyof typeof ownTools)[] };
-              // After the research tool, only latest_news stays available.
-              if (called.length > 0) return { activeTools: ["latest_news"] as (keyof typeof ownTools)[] };
-              return {};
+              if (called.length === 0) return {};
+              const monid = (["latest_news", "discussion_pulse"] as (keyof typeof ownTools)[]).filter((n) => !called.includes(n));
+              return monid.length ? { activeTools: monid } : none;
             },
           }
         : {}),
