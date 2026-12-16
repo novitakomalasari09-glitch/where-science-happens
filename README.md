@@ -12,6 +12,12 @@ Built with [OpenUI](https://openui.com) for the **Burn The Chat** buildathon, **
 
 ![Welcome screen](docs/welcome-1440.png)
 
+## Demo video
+
+Watch the demo (about 1 min 40 s, English narration with Bahasa Indonesia subtitles, showing the OpenUI cards and the Monid live-web layer): **<https://youtu.be/dTUwWy-3N-g>**
+
+[![Demo video: Where Science Happens](https://i.ytimg.com/vi/dTUwWy-3N-g/hqdefault.jpg)](https://youtu.be/dTUwWy-3N-g)
+
 ## The problem
 
 Research funding, policy and study decisions depend on questions like *who works on this topic, where, and is it growing?* Today the answers sit in dashboards that need training, or in chatbots that give confident paragraphs with numbers nobody can check. Students, journalists, small research offices and policy teams (especially outside the big research hubs) need a fast, honest picture, in their own language.
